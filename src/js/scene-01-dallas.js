@@ -19,13 +19,17 @@ function smoothstep(edge0, edge1, x) {
 export function createScene01Renderer(canvas) {
   const ctx = canvas.getContext('2d', { alpha: false });
   const rand = seededRandom(20260704);
+  const prefersReducedMotion =
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
   let width = 0;
   let height = 0;
   let dpr = 1;
   let lastTimeMs = null;
 
-  // Offscreen radial glow sprite for crisp, high-FPS night light bloom
+  // Offscreen radial glow sprite for crisp night light bloom
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = 160;
   glowCanvas.height = 160;
@@ -125,10 +129,10 @@ export function createScene01Renderer(canvas) {
     alpha: 0.04 + rand() * 0.05
   }));
 
-  // Active fireworks rockets & sparks
+  // Active fireworks rockets, sparks & ambient flashes
   const rockets = [];
   const sparks = [];
-  const ambientFlashes = []; // { x, y, radius, color, life, maxLife }
+  const ambientFlashes = [];
 
   let nextRocketAtMs = 350;
 
@@ -216,7 +220,8 @@ export function createScene01Renderer(canvas) {
   }
 
   function updateFireworks(timeMs, dt, progress) {
-    // Keep opening frame immediately alive with an early burst if needed
+    if (prefersReducedMotion) return;
+
     if (timeMs >= nextRocketAtMs && rockets.length < 5) {
       spawnRocket(timeMs, progress);
       const pace = lerp(1350, 720, progress) + rand() * 480;
@@ -283,7 +288,6 @@ export function createScene01Renderer(canvas) {
     ctx.fillStyle = skyGrad;
     ctx.fillRect(0, 0, width, height);
 
-    // Subtle warm horizon glow beneath the skyline
     const hGlow = ctx.createRadialGradient(
       width * lerp(0.5, 0.44, sideMix),
       height * lerp(0.74, 0.68, sideMix),
@@ -298,16 +302,16 @@ export function createScene01Renderer(canvas) {
     ctx.fillStyle = hGlow;
     ctx.fillRect(0, 0, width, height);
 
-    // Stars in upper sky
     for (const st of stars) {
-      const tw = 0.68 + 0.32 * Math.sin(timeMs * st.speed + st.phase);
+      const tw = prefersReducedMotion
+        ? 0.85
+        : 0.68 + 0.32 * Math.sin(timeMs * st.speed + st.phase);
       ctx.fillStyle = `rgba(234, 242, 255, ${st.baseAlpha * tw * lerp(1, 0.65, sideMix)})`;
       ctx.beginPath();
       ctx.arc(st.x * width, st.y * height, st.r, 0, Math.PI * 2);
       ctx.fill();
     }
 
-    // Fireworks sky illumination flashes
     for (const f of ambientFlashes) {
       const t = f.life / f.maxLife;
       const env = Math.sin(Math.min(1, t * 1.3) * Math.PI) * (1 - t);
@@ -321,7 +325,6 @@ export function createScene01Renderer(canvas) {
     }
   }
 
-  // Top-down / high aerial city grid that tilts smoothly into side-profile perspective on scroll
   function drawAerialToSideGrid(timeMs, progress) {
     const sideMix = smoothstep(0.12, 0.88, progress);
     const horizonY = height * lerp(0.42, 0.72, sideMix);
@@ -331,7 +334,6 @@ export function createScene01Renderer(canvas) {
     ctx.save();
     ctx.translate(panX, 0);
 
-    // Ground plane
     const groundGrad = ctx.createLinearGradient(0, horizonY, 0, groundBottom);
     groundGrad.addColorStop(0, '#0a1326');
     groundGrad.addColorStop(0.45, '#060c19');
@@ -339,7 +341,6 @@ export function createScene01Renderer(canvas) {
     ctx.fillStyle = groundGrad;
     ctx.fillRect(-width * 0.1, horizonY, width * 1.2, groundBottom - horizonY);
 
-    // Perspective grid lines (stronger in top/aerial opening, flattening toward horizon as side view emerges)
     const gridOpacity = lerp(0.22, 0.04, sideMix);
     ctx.strokeStyle = `rgba(128, 178, 232, ${gridOpacity})`;
     ctx.lineWidth = 1;
@@ -364,7 +365,6 @@ export function createScene01Renderer(canvas) {
       ctx.stroke();
     }
 
-    // Rooftop / block footprints visible from high angle, receding as side towers take over
     const blockAlpha = lerp(0.9, 0.12, sideMix);
     for (const b of gridBlocks) {
       const yNorm = lerp(b.v * 0.62 + 0.36, 0.73 + b.v * 0.25, sideMix);
@@ -381,7 +381,9 @@ export function createScene01Renderer(canvas) {
       ctx.strokeRect(bx - bw * 0.5, by - extrudeY, bw, bh + extrudeY);
 
       if (b.warmWindow) {
-        const pulse = 0.65 + 0.35 * Math.sin(timeMs * 0.0015 + b.u * 30);
+        const pulse = prefersReducedMotion
+          ? 0.85
+          : 0.65 + 0.35 * Math.sin(timeMs * 0.0015 + b.u * 30);
         ctx.fillStyle = `rgba(255, 204, 122, ${blockAlpha * 0.42 * pulse})`;
         ctx.fillRect(bx - bw * 0.25, by - extrudeY + 2, bw * 0.5, Math.max(2, bh * 0.45));
       }
@@ -390,7 +392,6 @@ export function createScene01Renderer(canvas) {
     ctx.restore();
   }
 
-  // Side-angle Downtown Dallas skyline & Reunion Tower
   function drawSideSkylineAndReunion(timeMs, progress) {
     const sideMix = smoothstep(0.14, 0.88, progress);
     const groundY = height * lerp(0.64, 0.73, sideMix);
@@ -427,11 +428,9 @@ export function createScene01Renderer(canvas) {
         ctx.fillRect(tx, ty, tw, th + height * 0.2);
       }
 
-      // Edge rim light
       ctx.fillStyle = 'rgba(182, 218, 255, 0.2)';
       ctx.fillRect(tx, ty, 1.5, th);
 
-      // Bank of America Plaza crown glow
       if (t.crown === 'bofa') {
         const crownH = Math.max(8, Math.min(22, th * 0.08));
         drawBloom(tx + tw * 0.5, ty + crownH * 0.5, tw * 0.72, 0.45);
@@ -440,10 +439,11 @@ export function createScene01Renderer(canvas) {
         ctx.strokeRect(tx + 2, ty + 2, tw - 4, crownH);
       }
 
-      // Windows
       const wins = sideWindows[idx] || [];
       for (const w of wins) {
-        const pulse = 0.65 + 0.35 * Math.sin(timeMs * w.speed + w.phase);
+        const pulse = prefersReducedMotion
+          ? 0.85
+          : 0.65 + 0.35 * Math.sin(timeMs * w.speed + w.phase);
         const wx = tx + w.cRatio * (tw - 6) + 2;
         const wy = ty + w.rRatio * (th - 12) + 5;
         ctx.fillStyle = w.warm
@@ -453,7 +453,6 @@ export function createScene01Renderer(canvas) {
       }
     });
 
-    // Reunion Tower in side profile between left and right tower clusters
     const rBaseX = width * 0.458;
     const rBaseY = groundY + 2;
     const rShaftH = height * 0.26 * heightScale;
@@ -490,26 +489,21 @@ export function createScene01Renderer(canvas) {
     ctx.arc(rBaseX, rCenterY, rRadius, 0, Math.PI * 2);
     ctx.fill();
 
-    // Geodesic dome rings + rotating light arc
     ctx.strokeStyle = 'rgba(255, 248, 226, 0.55)';
     ctx.lineWidth = 1;
     for (let i = -2; i <= 2; i++) {
       const ry = rRadius * (0.22 * i);
       const span = Math.sqrt(Math.max(0, rRadius * rRadius - ry * ry));
+      const waveOffset = prefersReducedMotion ? 0 : Math.sin(timeMs * 0.002 + i) * 2.5;
       ctx.beginPath();
       ctx.moveTo(rBaseX - span, rCenterY + ry);
-      ctx.quadraticCurveTo(
-        rBaseX,
-        rCenterY + ry + Math.sin(timeMs * 0.002 + i) * 2.5,
-        rBaseX + span,
-        rCenterY + ry
-      );
+      ctx.quadraticCurveTo(rBaseX, rCenterY + ry + waveOffset, rBaseX + span, rCenterY + ry);
       ctx.stroke();
     }
 
     ctx.save();
     ctx.translate(rBaseX, rCenterY);
-    ctx.rotate(timeMs * 0.0008 + progress * Math.PI * 1.4);
+    ctx.rotate((prefersReducedMotion ? 0.25 : timeMs * 0.0008) + progress * Math.PI * 1.4);
     ctx.strokeStyle = 'rgba(255, 224, 152, 0.92)';
     ctx.lineWidth = 1.7;
     ctx.beginPath();
@@ -525,11 +519,12 @@ export function createScene01Renderer(canvas) {
     const roadTop = height * lerp(0.66, 0.74, sideMix);
     const roadH = height - roadTop;
 
-    // Drifting smoke & night mist illuminated softly by fireworks
     for (const p of smokePuffs) {
-      p.x = (((p.x + p.vx * dt) % 1.2) + 1.2) % 1.2 - 0.1;
-      p.y += p.vy * dt;
-      if (p.y < 0.14) p.y = 0.64;
+      if (!prefersReducedMotion) {
+        p.x = (((p.x + p.vx * dt) % 1.2) + 1.2) % 1.2 - 0.1;
+        p.y += p.vy * dt;
+        if (p.y < 0.14) p.y = 0.64;
+      }
 
       const px = p.x * width;
       const py = p.y * height;
@@ -542,12 +537,13 @@ export function createScene01Renderer(canvas) {
       ctx.fill();
     }
 
-    // Highway light ribbons
     const speedMult = lerp(1, 1.85, progress);
     for (const tr of trafficRibbons) {
-      tr.xNorm += tr.speed * dt * speedMult;
-      if (tr.xNorm > 1.18) tr.xNorm = -0.18;
-      if (tr.xNorm < -0.18) tr.xNorm = 1.18;
+      if (!prefersReducedMotion) {
+        tr.xNorm += tr.speed * dt * speedMult;
+        if (tr.xNorm > 1.18) tr.xNorm = -0.18;
+        if (tr.xNorm < -0.18) tr.xNorm = 1.18;
+      }
 
       const sy = roadTop + tr.vLane * Math.max(24, roadH * 0.84);
       const sx = tr.xNorm * width;
@@ -573,7 +569,8 @@ export function createScene01Renderer(canvas) {
   }
 
   function drawFireworksLayer() {
-    // Rising rockets
+    if (prefersReducedMotion) return;
+
     for (const r of rockets) {
       if (r.trail.length > 1) {
         ctx.strokeStyle = 'rgba(255, 224, 168, 0.55)';
@@ -592,7 +589,6 @@ export function createScene01Renderer(canvas) {
       ctx.fill();
     }
 
-    // Bursting sparks with gravity & trailing arcs
     for (const s of sparks) {
       const lifeRatio = s.life / s.maxLife;
       const fade = Math.pow(1 - lifeRatio, 1.45);
