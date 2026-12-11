@@ -5,17 +5,40 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>2026 — High Above the Reunion</title>
   <link rel="stylesheet" href="src/css/cinema.css" />
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+      }
+    }
+  </script>
 </head>
 <body class="film-body">
   <main id="film-story" class="film-story" aria-label="2026 Film Story">
-    <!-- Scene 01: High Above the Reunion — Top-to-Side Aerial Fireworks over Downtown Dallas -->
+    <!-- Scene 01: High Above the Reunion — Hybrid 3D WebGL Camera + Motion-Plate & Volumetric Atmosphere -->
     <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: High Above the Reunion">
       <div class="scene-stage">
-        <canvas id="scene-01-canvas" class="scene-canvas" aria-hidden="true"></canvas>
+        <!-- Layered Motion Plate: High-altitude twilight horizon, clouds & cinema camera framing -->
+        <div class="motion-plate" aria-hidden="true">
+          <div class="motion-sky-layer"></div>
+          <div class="motion-cloud-drift"></div>
+          <div class="motion-aerial-grid"></div>
+        </div>
+
+        <!-- True 3D WebGL Camera & Fireworks / Skyline / Corridor Stage -->
+        <canvas id="scene-01-webgl" class="scene-canvas scene-webgl" aria-hidden="true"></canvas>
+
+        <!-- Atmospheric volumetric mist & optical light-wash plate -->
+        <div class="motion-atmosphere-plate" aria-hidden="true"></div>
+
+        <!-- Subtle analog grain & anamorphic lens vignette -->
         <div class="film-grain" aria-hidden="true"></div>
         <div class="film-vignette" aria-hidden="true"></div>
+        <div class="letterbox-bar letterbox-top" aria-hidden="true"></div>
+        <div class="letterbox-bar letterbox-bottom" aria-hidden="true"></div>
 
-        <!-- Minimal film slate stamp -->
+        <!-- Ultra-minimal film slate stamp -->
         <header class="film-slate-hud" aria-hidden="true">
           <span class="slate-mark">01</span>
           <span class="slate-divider">/</span>

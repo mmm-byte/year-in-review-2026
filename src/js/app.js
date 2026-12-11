@@ -1,7 +1,7 @@
 import { createScene01Renderer } from './scene-01-dallas.js';
 
 const sceneTrack = document.getElementById('scene-01');
-const canvas = document.getElementById('scene-01-canvas');
+const canvas = document.getElementById('scene-01-webgl');
 const scrollCue = document.querySelector('.scroll-cue');
 
 let scrollProgress = 0;
@@ -30,6 +30,8 @@ function tick(now) {
   if (Math.abs(targetProgress - scrollProgress) < 0.0003) {
     scrollProgress = targetProgress;
   }
+
+  document.documentElement.style.setProperty('--scroll-p', scrollProgress.toFixed(4));
 
   if (renderer) {
     renderer.render(now || 0, scrollProgress);
