@@ -19,16 +19,15 @@ function computeSceneProgress() {
 function handleScroll() {
   targetProgress = computeSceneProgress();
   if (scrollCue) {
-    scrollCue.style.opacity = String(Math.max(0, 1 - targetProgress * 2.2));
+    scrollCue.style.opacity = String(Math.max(0, 1 - targetProgress * 2.4));
   }
 }
 
 const renderer = canvas ? createScene01Renderer(canvas) : null;
 
 function tick(now) {
-  // Smooth damped interpolation for camera/parallax feel
-  scrollProgress += (targetProgress - scrollProgress) * 0.085;
-  if (Math.abs(targetProgress - scrollProgress) < 0.0004) {
+  scrollProgress += (targetProgress - scrollProgress) * 0.08;
+  if (Math.abs(targetProgress - scrollProgress) < 0.0003) {
     scrollProgress = targetProgress;
   }
 
