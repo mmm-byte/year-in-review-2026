@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>2026: The Rebuild &amp; The View — Mahindra Guptha Kotha</title>
+  <meta name="description" content="Interactive 2026 Year in Review film by Mahindra Guptha Kotha: Downtown Dallas New Year fireworks, SMU MS CS graduation, recovery, and seeing the world together." />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./src/css/cinema.css" />
+</head>
+<body class="lut-midnight-dallas" data-mode="cinema">
+  <!-- Opening Sound & Film Curtain -->
+  <div id="curtain-modal" class="curtain-modal" role="dialog" aria-modal="true" aria-labelledby="curtain-title">
+    <div class="curtain-card">
+      <p class="mono kicker">2026 YEAR IN REVIEW • INTERACTIVE FILM</p>
+      <h1 id="curtain-title">The Rebuild &amp; The View</h1>
+      <p class="curtain-copy">
+        Starts with midnight fireworks over Downtown Dallas, walks through SMU finals and graduation, pauses through recovery, and ends seeing the world alongside the person who stood by me.
+      </p>
+      <div class="curtain-actions">
+        <button id="enter-with-sound" class="btn btn-primary" type="button">Enter Film With Score</button>
+        <button id="enter-muted" class="btn btn-ghost" type="button">Enter Muted</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Top Navigation & Scene Tabs -->
+  <header class="topbar" aria-label="Primary Controls">
+    <div class="topbar-row">
+      <div class="brand-lockup">
+        <span class="mono badge">2026</span>
+        <span class="brand-title">Mahindra Guptha Kotha</span>
+      </div>
+
+      <div class="mode-switcher" role="group" aria-label="Storytelling Format">
+        <button class="mode-btn active" data-mode="cinema" type="button">Cinema Scroll</button>
+        <button class="mode-btn" data-mode="deck" type="button">Swipe Deck</button>
+        <button class="mode-btn" data-mode="reel" type="button">15s Reel</button>
+      </div>
+
+      <button id="audio-toggle" class="icon-btn" type="button" aria-label="Toggle Soundtrack" aria-pressed="false">
+        <span id="audio-label" class="mono">Sound: OFF</span>
+      </button>
+    </div>
+
+    <nav id="scene-tabs" class="scene-tabs" aria-label="Scene Chapters"></nav>
+    <div class="scroll-progress-track" aria-hidden="true">
+      <div id="scroll-progress-fill" class="scroll-progress-fill"></div>
+    </div>
+  </header>
+
+  <!-- Persistent Cinema Stage + Spatial Walk Rig -->
+  <section id="cinema-stage" class="cinema-stage" aria-label="Interactive Scene Canvas">
+    <canvas id="fx-canvas" class="fx-canvas"></canvas>
+    <div class="walk-hint mono" id="walk-hint">Move cursor or drag to walk through the scene</div>
+
+    <!-- Animated Protagonist & Companion SVG Rig -->
+    <div id="avatar-stage" class="avatar-stage" aria-hidden="true">
+      <svg id="mahindra-avatar" class="avatar-svg avatar-fireworks" viewBox="0 0 220 260" width="180" height="215">
+        <!-- Shadow -->
+        <ellipse class="avatar-shadow" cx="105" cy="244" rx="46" ry="8" fill="rgba(0,0,0,0.45)" />
+        <!-- Legs & Stride -->
+        <g class="leg-back">
+          <line x1="100" y1="165" x2="88" y2="234" stroke="#1e293b" stroke-width="11" stroke-linecap="round" />
+          <rect x="76" y="230" width="20" height="9" rx="4" fill="#0f172a" />
+        </g>
+        <g class="leg-front">
+          <line x1="112" y1="165" x2="124" y2="234" stroke="#334155" stroke-width="11" stroke-linecap="round" />
+          <rect x="116" y="230" width="22" height="9" rx="4" fill="#020617" />
+        </g>
+        <!-- Torso / Jacket / Graduation Stole -->
+        <g class="torso-group">
+          <path d="M84 96 Q106 88 128 96 L134 170 L78 170 Z" fill="#1d4ed8" class="jacket-body" />
+          <path d="M92 94 L106 142 L120 94" fill="none" stroke="#f59e0b" stroke-width="5" class="smu-stole" opacity="0" />
+          <!-- Head -->
+          <g class="head-group">
+            <circle cx="106" cy="64" r="24" fill="#d99b66" />
+            <!-- Hair -->
+            <path d="M82 60 Q84 34 108 35 Q132 36 130 62 Q122 46 106 46 Q90 46 82 60 Z" fill="#111827" />
+            <!-- Glasses with skyline reflection -->
+            <rect x="89" y="57" width="15" height="11" rx="3" fill="rgba(56,189,248,0.18)" stroke="#f8fafc" stroke-width="2" />
+            <rect x="108" y="57" width="15" height="11" rx="3" fill="rgba(245,158,11,0.18)" stroke="#f8fafc" stroke-width="2" />
+            <line x1="104" y1="62" x2="108" y2="62" stroke="#f8fafc" stroke-width="2" />
+            <!-- Eyes & Smile -->
+            <circle cx="96.5" cy="62.5" r="2.2" fill="#0f172a" />
+            <circle cx="115.5" cy="62.5" r="2.2" fill="#0f172a" />
+            <path d="M98 75 Q106 81 114 75" fill="none" stroke="#451a03" stroke-width="2.4" stroke-linecap="round" class="mouth-arc" />
+          </g>
+          <!-- Graduation Cap (visible in Scene 04) -->
+          <g class="grad-cap" opacity="0">
+            <polygon points="68,42 106,26 144,42 106,56" fill="#0f172a" stroke="#f59e0b" stroke-width="1.5" />
+            <line id="tassel-line" x1="138" y1="43" x2="146" y2="64" stroke="#fbbf24" stroke-width="2.5" />
+          </g>
+          <!-- Arm -->
+          <line x1="126" y1="104" x2="146" y2="148" stroke="#1d4ed8" stroke-width="9" stroke-linecap="round" class="arm-front" />
+        </g>
+      </svg>
+
+      <!-- Companion Silhouette (Appears in Scene 07) -->
+      <svg id="companion-avatar" class="companion-svg" viewBox="0 0 160 250" width="130" height="205">
+        <ellipse cx="80" cy="236" rx="34" ry="6" fill="rgba(0,0,0,0.35)" />
+        <line x1="74" y1="158" x2="66" y2="228" stroke="#fb7185" stroke-width="9" stroke-linecap="round" />
+        <line x1="86" y1="158" x2="94" y2="228" stroke="#f43f5e" stroke-width="9" stroke-linecap="round" />
+        <path d="M62 92 Q80 86 98 92 L104 162 L56 162 Z" fill="#fb7185" />
+        <circle cx="80" cy="62" r="20" fill="#e2a679" />
+        <path d="M58 60 Q58 34 82 34 Q104 35 103 68 Q96 46 80 46 Q65 46 58 60 Z" fill="#271722" />
+        <circle cx="74" cy="61" r="2" fill="#1e1b4b" />
+        <circle cx="86" cy="61" r="2" fill="#1e1b4b" />
+        <path d="M74 71 Q80 76 86 71" fill="none" stroke="#4c0519" stroke-width="2" stroke-linecap="round" />
+      </svg>
+    </div>
+
+    <!-- Active Scene HUD & Interactive Panel -->
+    <div class="hud-overlay">
+      <div class="hud-meta">
+        <span id="hud-chapter" class="mono pill">SCENE 01</span>
+        <span id="hud-timecode" class="mono muted">JAN 01, 2026 • 00:00:01 CST</span>
+        <span id="hud-audio" class="mono audio-chip">Score: Eb Maj • 76 BPM</span>
+      </div>
+      <h2 id="hud-title" class="scene-heading">Midnight Over Downtown Dallas</h2>
+      <p id="hud-narration" class="narration-text"></p>
+      <p id="hud-detail" class="detail-note"></p>
+      <div id="interactive-slot" class="interactive-slot" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <!-- Mode 1: Scrollable Cinema Chapters -->
+  <main id="cinema-chapters" class="cinema-chapters"></main>
+
+  <!-- Mode 2: Swipeable Deck -->
+  <section id="deck-view" class="deck-view hidden" aria-label="Swipeable Cards">
+    <div id="deck-progress" class="deck-progress"></div>
+    <div id="deck-card" class="deck-card"></div>
+    <div class="deck-nav">
+      <button id="deck-prev" class="btn btn-ghost" type="button">Previous</button>
+      <span id="deck-counter" class="mono">1 / 7</span>
+      <button id="deck-next" class="btn btn-primary" type="button">Next Moment</button>
+    </div>
+  </section>
+
+  <!-- Mode 3: 15-Second Auto Reel -->
+  <section id="reel-view" class="reel-view hidden" aria-label="15-Second Highlight Reel">
+    <div class="reel-frame">
+      <p class="mono kicker">15-SECOND HIGHLIGHT REEL</p>
+      <h2 id="reel-title"></h2>
+      <p id="reel-timecode" class="mono muted"></p>
+      <p id="reel-caption"></p>
+      <div class="reel-controls">
+        <button id="reel-play-pause" class="btn btn-primary" type="button">Pause Reel</button>
+        <button id="reel-restart" class="btn btn-ghost" type="button">Restart</button>
+      </div>
+    </div>
+  </section>
+
+  <script type="module" src="./src/js/app.js"></script>
+</body>
+</html>
