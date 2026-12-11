@@ -29,7 +29,6 @@ export function createScene01Renderer(canvas) {
   let dpr = 1;
   let lastTimeMs = null;
 
-  // Offscreen radial glow sprite for crisp night light bloom
   const glowCanvas = document.createElement('canvas');
   glowCanvas.width = 160;
   glowCanvas.height = 160;
@@ -42,7 +41,6 @@ export function createScene01Renderer(canvas) {
   glowCtx.fillStyle = gGrad;
   glowCtx.fillRect(0, 0, 160, 160);
 
-  // Stars visible in high aerial night sky
   const stars = Array.from({ length: 110 }, () => ({
     x: rand(),
     y: rand() * 0.45,
@@ -52,7 +50,6 @@ export function createScene01Renderer(canvas) {
     speed: 0.0007 + rand() * 0.0015
   }));
 
-  // High-angle city grid blocks (seen from above in early scroll, foreshortened into side profile later)
   const gridBlocks = Array.from({ length: 44 }, (_, i) => {
     const col = i % 11;
     const row = Math.floor(i / 11);
@@ -66,7 +63,6 @@ export function createScene01Renderer(canvas) {
     };
   });
 
-  // Side-profile skyline towers rising along a continuous horizontal perspective line
   const sideTowers = [
     { xR: 0.14, wR: 0.044, hR: 0.22, crown: 'flat', tint: 'warm' },
     { xR: 0.2, wR: 0.048, hR: 0.29, crown: 'stepped', tint: 'cool' },
@@ -78,7 +74,6 @@ export function createScene01Renderer(canvas) {
     { xR: 0.772, wR: 0.045, hR: 0.21, crown: 'flat', tint: 'cool' }
   ];
 
-  // Pre-seeded lit window rows/columns for side towers
   const sideWindows = sideTowers.map((t, idx) => {
     const tr = seededRandom(880 + idx * 53);
     const cols = 10;
@@ -101,7 +96,6 @@ export function createScene01Renderer(canvas) {
     return list;
   });
 
-  // Freeway / Trinity corridor light trails visible in aerial & side views
   const trafficRibbons = Array.from({ length: 64 }, () => {
     const depth = rand();
     const dir = rand() > 0.47 ? 1 : -1;
@@ -118,7 +112,6 @@ export function createScene01Renderer(canvas) {
     };
   });
 
-  // Drifting smoke & night mist puffs illuminated by fireworks
   const smokePuffs = Array.from({ length: 22 }, () => ({
     x: 0.15 + rand() * 0.7,
     y: 0.22 + rand() * 0.42,
@@ -129,7 +122,6 @@ export function createScene01Renderer(canvas) {
     alpha: 0.04 + rand() * 0.05
   }));
 
-  // Active fireworks rockets, sparks & ambient flashes
   const rockets = [];
   const sparks = [];
   const ambientFlashes = [];
@@ -158,6 +150,15 @@ export function createScene01Renderer(canvas) {
       [230, 255, 245]
     ]
   ];
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    width = canvas.clientWidth || window.innerWidth || 1280;
+    height = canvas.clientHeight || window.innerHeight || 720;
+    canvas.width = Math.round(width * dpr);
+    canvas.height = Math.round(height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
 
   function spawnRocket(timeMs, progress) {
     const sideMix = smoothstep(0.18, 0.85, progress);
