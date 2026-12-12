@@ -7,7 +7,7 @@
   <link rel="stylesheet" href="src/css/cinema.css" />
 </head>
 <body class="atelier-body">
-  <!-- SVG Hand-Drawn Displacement & Ink Bleed Filters (Used for organic pen-line jitter & watercolor edge) -->
+  <!-- SVG Hand-Drawn Displacement & Ink Bleed Filters -->
   <svg class="svg-defs" aria-hidden="true" width="0" height="0">
     <defs>
       <filter id="hand-ink-filter" x="-5%" y="-5%" width="110%" height="110%">
@@ -22,45 +22,73 @@
   </svg>
 
   <main id="film-story" class="film-story" aria-label="2026 Artist-Drawn Interactive Film">
-    <!-- Scene 01: Live Self-Drawing Ink & Gold-Leaf Atelier Canvas of Downtown Dallas -->
-    <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: Midnight Over Downtown Dallas">
+    <!-- PLATE 01: Midnight Over Downtown Dallas -->
+    <section id="scene-01" class="scene-track" data-scene="01" aria-label="Plate 01: Midnight Over Downtown Dallas">
       <div class="scene-stage">
-        <!-- Tactile Archival Paper Texture & Subtle Gold-Leaf Wash -->
         <div class="paper-grain-layer" aria-hidden="true"></div>
         <div class="atelier-wash-layer" aria-hidden="true"></div>
-
-        <!-- Live High-DPI Artist Ink, Charcoal, Watercolor & Gold-Leaf Canvas -->
         <canvas id="scene-01-atelier" class="scene-canvas" aria-hidden="true"></canvas>
 
-        <!-- Hand-Lettered Editorial Title Plate (Draws in as the ink skyline completes) -->
         <div id="editorial-title-card" class="editorial-title-card" aria-hidden="true">
           <div class="editorial-rule-top"></div>
-          <p class="editorial-kicker">PLATE I · MIDNIGHT OVER THE TRINITY</p>
+          <p class="editorial-kicker">PLATE 01 · MIDNIGHT OVER THE TRINITY</p>
           <h1 class="editorial-headline">
             <span class="headline-roman">2026</span>
           </h1>
           <p class="editorial-handnote">Dallas, Texas — drawn in ink, wash &amp; midnight gold</p>
         </div>
+      </div>
+    </section>
 
-        <!-- Minimal Gallery Frame & Controls -->
-        <div class="gallery-frame" aria-hidden="true"></div>
+    <!-- INTERLUDE I: Turning the Sketchbook Folio (Dallas Dusk -> Mockingbird & Hillcrest Dawn) -->
+    <section id="transition-01-02" class="scene-track transition-track" data-scene="T1" aria-label="Interlude I: Turning the Page to University Park">
+      <div class="scene-stage">
+        <div class="paper-grain-layer" aria-hidden="true"></div>
+        <canvas id="transition-01-02-canvas" class="scene-canvas" aria-hidden="true"></canvas>
 
-        <header class="film-slate-hud" aria-hidden="true">
-          <span class="slate-mark">PLATE 01</span>
-          <span class="slate-divider">/</span>
-          <span class="slate-year">2026</span>
-        </header>
-
-        <button id="replay-intro-btn" class="replay-intro-btn" type="button" aria-label="Re-draw opening illustration">
-          ✒ RE-INK PLATE
-        </button>
-
-        <div class="scroll-cue" aria-hidden="true">
-          <span class="scroll-label">SCROLL</span>
-          <span class="scroll-line"></span>
+        <div id="interlude-01-caption" class="interlude-caption" aria-hidden="true">
+          <p class="interlude-kicker">INTERLUDE I ·FOLIO TURN</p>
+          <p class="interlude-line">From downtown fireworks to quiet library lamps along Hillcrest…</p>
         </div>
       </div>
     </section>
+
+    <!-- PLATE 02: SMU Exams & May 2026 Commencement -->
+    <section id="scene-02" class="scene-track" data-scene="02" aria-label="Plate 02: SMU Exams and May 2026 Graduation">
+      <div class="scene-stage">
+        <div class="paper-grain-layer" aria-hidden="true"></div>
+        <div class="smu-wash-layer" aria-hidden="true"></div>
+        <canvas id="scene-02-atelier" class="scene-canvas" aria-hidden="true"></canvas>
+
+        <div id="smu-title-card" class="editorial-title-card smu-title-card" aria-hidden="true">
+          <div class="editorial-rule-top"></div>
+          <p class="editorial-kicker">PLATE 02 · DALLAS HALL &amp; MAY COMMENCEMENT</p>
+          <h2 class="editorial-headline smu-headline">
+            <span class="headline-sub">M.S. Computer Science</span>
+            <span class="headline-roman smu-roman">MAY 2026</span>
+          </h2>
+          <p class="editorial-handnote">Late-night theorems, red-brick colonnades &amp; crimson tassel</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Persistent Gallery Frame & HUD -->
+    <div class="gallery-frame" aria-hidden="true"></div>
+
+    <header class="film-slate-hud" aria-hidden="true">
+      <span id="hud-plate-label" class="slate-mark">PLATE 01</span>
+      <span class="slate-divider">/</span>
+      <span id="hud-plate-sub" class="slate-year">2026</span>
+    </header>
+
+    <button id="replay-intro-btn" class="replay-intro-btn" type="button" aria-label="Re-draw current plate">
+      ✒ RE-INK PLATE
+    </button>
+
+    <div class="scroll-cue" aria-hidden="true">
+      <span class="scroll-label">SCROLL</span>
+      <span class="scroll-line"></span>
+    </div>
   </main>
 
   <script type="module" src="src/js/app.js"></script>

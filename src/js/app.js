@@ -1,17 +1,42 @@
 import { createScene01Renderer } from './scene-01-dallas.js';
+import { createTransition01To02Renderer } from './transition-01-02.js';
+import { createScene02Renderer } from './scene-02-smu.js';
 
-const sceneTrack = document.getElementById('scene-01');
-const canvas = document.getElementById('scene-01-atelier');
+const scene01Track = document.getElementById('scene-01');
+const transitionTrack = document.getElementById('transition-01-02');
+const scene02Track = document.getElementById('scene-02');
+
+const canvas01 = document.getElementById('scene-01-atelier');
+const canvasT1 = document.getElementById('transition-01-02-canvas');
+const canvas02 = document.getElementById('scene-02-atelier');
+
 const scrollCue = document.querySelector('.scroll-cue');
 const replayBtn = document.getElementById('replay-intro-btn');
+const hudPlateLabel = document.getElementById('hud-plate-label');
+const hudPlateSub = document.getElementById('hud-plate-sub');
 
-let scrollProgress = 0;
-let targetProgress = 0;
-let introStartMs = null;
+const renderer01 = canvas01 ? createScene01Renderer(canvas01) : null;
+const rendererT1 = canvasT1 ? createTransition01To02Renderer(canvasT1) : null;
+const renderer02 = canvas02 ? createScene02Renderer(canvas02) : null;
+
+let p01 = 0;
+let target01 = 0;
+let pT1 = 0;
+let targetT1 = 0;
+let p02 = 0;
+let target02 = 0;
+
+let intro01StartMs = null;
+let intro02StartMs = null;
+let activeSection = '01';
 let rafId = null;
 
 function clamp01(v) {
   return Math.min(1, Math.max(0, v));
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
 }
 
 function smoothstep(edge0, edge1, x) {
@@ -19,74 +44,127 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-function computeSceneProgress() {
-  if (!sceneTrack) return 0;
-  const rect = sceneTrack.getBoundingClientRect();
-  const scrollableDistance = Math.max(1, sceneTrack.offsetHeight - window.innerHeight);
-  const raw = -rect.top / scrollableDistance;
-  return clamp01(raw);
+function computeTrackProgress(el) {
+  if (!el) return 0;
+  const rect = el.getBoundingClientRect();
+  const scrollableDistance = Math.max(1, el.offsetHeight - window.innerHeight);
+  return clamp01(-rect.top / scrollableDistance);
 }
 
 function handleScroll() {
-  targetProgress = computeSceneProgress();
+  target01 = computeTrackProgress(scene01Track);
+  targetT1 = computeTrackProgress(transitionTrack);
+  target02 = computeTrackProgress(scene02Track);
+
   if (scrollCue) {
-    scrollCue.style.opacity = String(Math.max(0, 1 - targetProgress * 2.4));
+    const overallEnd = smoothstep(0.75, 0.98, target02);
+    scrollCue.style.opacity = String(Math.max(0, 1 - overallEnd));
   }
 }
 
-const renderer = canvas ? createScene01Renderer(canvas) : null;
-
 if (replayBtn) {
   replayBtn.addEventListener('click', () => {
-    window.scrollTo({ top: 0, behavior: 'smooth' });
-    introStartMs = performance.now();
+    if (activeSection === '02' && scene02Track) {
+      scene02Track.scrollIntoView({ behavior: 'smooth' });
+      intro02StartMs = performance.now();
+    } else {
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+      intro01StartMs = performance.now();
+    }
   });
+}
+
+function updateHud(sec) {
+  if (activeSection === sec) return;
+  activeSection = sec;
+  if (!hudPlateLabel || !hudPlateSub) return;
+
+  if (sec === '01') {
+    hudPlateLabel.textContent = 'PLATE 01';
+    hudPlateSub.textContent = '2026';
+  } else if (sec === 'T1') {
+    hudPlateLabel.textContent = 'INTERLUDE I';
+    hudPlateSub.textContent = 'NORTH TO HILLCREST';
+  } else {
+    hudPlateLabel.textContent = 'PLATE 02';
+    hudPlateSub.textContent = 'SMU · MAY 2026';
+  }
 }
 
 function tick(now) {
   const currentMs = now || performance.now();
-  if (introStartMs === null) {
-    introStartMs = currentMs;
-  }
-  const introSec = (currentMs - introStartMs) / 1000;
-
-  scrollProgress += (targetProgress - scrollProgress) * 0.08;
-  if (Math.abs(targetProgress - scrollProgress) < 0.0003) {
-    scrollProgress = targetProgress;
+  if (intro01StartMs === null) {
+    intro01StartMs = currentMs;
   }
 
-  if (renderer) {
-    renderer.render(currentMs, scrollProgress, introSec);
+  p01 += (target01 - p01) * 0.085;
+  pT1 += (targetT1 - pT1) * 0.095;
+  p02 += (target02 - p02) * 0.085;
+
+  // Determine active chapter for HUD & Plate 02 auto-sketch trigger
+  if (target02 > 0.02 || targetT1 > 0.88) {
+    updateHud('02');
+    if (intro02StartMs === null) {
+      intro02StartMs = currentMs;
+    }
+  } else if (targetT1 > 0.02 || target01 > 0.94) {
+    updateHud('T1');
+  } else {
+    updateHud('01');
   }
 
-  // Editorial typography blooms in once the hand-inked skyline & gold-leaf fireworks finish drawing
-  const titleIn = smoothstep(2.35, 3.35, introSec);
-  const titleOut = 1.0 - smoothstep(0.32, 0.72, scrollProgress);
-  const titleAlpha = titleIn * titleOut;
-  const titleY = lerp(18, 0, titleIn) - scrollProgress * 28;
+  const intro01Sec = (currentMs - intro01StartMs) / 1000;
+  const intro02Sec = intro02StartMs !== null ? (currentMs - intro02StartMs) / 1000 : 0;
 
-  document.documentElement.style.setProperty('--scroll-p', scrollProgress.toFixed(4));
-  document.documentElement.style.setProperty('--title-alpha', titleAlpha.toFixed(4));
-  document.documentElement.style.setProperty('--title-y', `${titleY.toFixed(2)}px`);
+  if (renderer01) renderer01.render(currentMs, p01, intro01Sec);
+  if (rendererT1) rendererT1.render(currentMs, pT1);
+  if (renderer02) renderer02.render(currentMs, p02, intro02Sec);
+
+  // Plate 01 title choreography
+  const title01In = smoothstep(2.35, 3.35, intro01Sec);
+  const title01Out = 1.0 - smoothstep(0.32, 0.72, p01);
+  const title01Alpha = title01In * title01Out;
+  const title01Y = lerp(18, 0, title01In) - p01 * 28;
+
+  // Interlude I caption choreography
+  const t1Alpha = smoothstep(0.16, 0.36, pT1) * (1.0 - smoothstep(0.72, 0.94, pT1));
+
+  // Plate 02 title choreography
+  const title02In = Math.max(smoothstep(1.35, 2.25, intro02Sec), smoothstep(0.08, 0.32, p02));
+  const title02Alpha = title02In * (targetT1 > 0.65 || target02 > 0 ? 1 : 0);
+  const title02Y = lerp(18, 0, title02In) - p02 * 18;
+
+  // HUD contrast adaptation (light text only during deep midnight in Plate 01)
+  const hudDark = p01 * (1.0 - smoothstep(0.0, 0.35, pT1));
+
+  const rootStyle = document.documentElement.style;
+  rootStyle.setProperty('--scroll-p', p01.toFixed(4));
+  rootStyle.setProperty('--title-alpha', title01Alpha.toFixed(4));
+  rootStyle.setProperty('--title-y', `${title01Y.toFixed(2)}px`);
+
+  rootStyle.setProperty('--t1-p', pT1.toFixed(4));
+  rootStyle.setProperty('--t1-alpha', t1Alpha.toFixed(4));
+
+  rootStyle.setProperty('--s2-p', p02.toFixed(4));
+  rootStyle.setProperty('--s2-alpha', title02Alpha.toFixed(4));
+  rootStyle.setProperty('--s2-y', `${title02Y.toFixed(2)}px`);
+
+  rootStyle.setProperty('--hud-dark', hudDark.toFixed(4));
 
   rafId = window.requestAnimationFrame(tick);
 }
 
-function lerp(a, b, t) {
-  return a + (b - a) * t;
+function resizeAll() {
+  handleScroll();
+  if (renderer01) renderer01.resize();
+  if (rendererT1) rendererT1.resize();
+  if (renderer02) renderer02.resize();
 }
 
 window.addEventListener('scroll', handleScroll, { passive: true });
-window.addEventListener('resize', () => {
-  handleScroll();
-  if (renderer) renderer.resize();
-});
+window.addEventListener('resize', resizeAll);
 
-handleScroll();
-if (renderer) {
-  renderer.resize();
-  renderer.render(0, 0, 0);
-}
+resizeAll();
 rafId = window.requestAnimationFrame(tick);
 
 window.addEventListener('beforeunload', () => {
