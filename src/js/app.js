@@ -5,6 +5,7 @@ import { createTransition02To03Renderer } from './transition-02-03.js';
 import { createScene03Renderer } from './scene-03-horizon.js';
 import { createTransition03To04Renderer } from './transition-03-04.js';
 import { createScene04Renderer } from './scene-04-atelier.js';
+import { createAudioScore } from './audio-score.js';
 
 const scene01Track = document.getElementById('scene-01');
 const transition01Track = document.getElementById('transition-01-02');
@@ -24,6 +25,8 @@ const canvas04 = document.getElementById('scene-04-atelier');
 
 const scrollCue = document.querySelector('.scroll-cue');
 const replayBtn = document.getElementById('replay-intro-btn');
+const soundToggleBtn = document.getElementById('sound-toggle-btn');
+const soundToggleLabel = document.getElementById('sound-toggle-label');
 const backToTopBtn = document.getElementById('back-to-top-btn');
 const hudPlateLabel = document.getElementById('hud-plate-label');
 const hudPlateSub = document.getElementById('hud-plate-sub');
@@ -36,6 +39,12 @@ const rendererT2 = canvasT2 ? createTransition02To03Renderer(canvasT2) : null;
 const renderer03 = canvas03 ? createScene03Renderer(canvas03) : null;
 const rendererT3 = canvasT3 ? createTransition03To04Renderer(canvasT3) : null;
 const renderer04 = canvas04 ? createScene04Renderer(canvas04) : null;
+const audioScore = createAudioScore();
+
+const prefersReducedMotion =
+  typeof window !== 'undefined' &&
+  window.matchMedia &&
+  window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 let p01 = 0;
 let target01 = 0;
@@ -51,6 +60,14 @@ let pT3 = 0;
 let targetT3 = 0;
 let p04 = 0;
 let target04 = 0;
+let overallP = 0;
+let targetOverallP = 0;
+
+// CRED-inspired smooth pointer 3D tilt & parallax state
+let pointerNormX = 0;
+let pointerNormY = 0;
+let smoothTiltX = 0;
+let smoothTiltY = 0;
 
 let intro01StartMs = null;
 let intro02StartMs = null;
@@ -88,11 +105,29 @@ function handleScroll() {
   targetT3 = computeTrackProgress(transition03Track);
   target04 = computeTrackProgress(scene04Track);
 
+  const docScrollable = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+  targetOverallP = clamp01(window.scrollY / docScrollable);
+
   if (scrollCue) {
     const overallEnd = smoothstep(0.65, 0.94, target04);
     scrollCue.style.opacity = String(Math.max(0, 1 - overallEnd));
   }
 }
+
+window.addEventListener(
+  'pointermove',
+  (e) => {
+    if (prefersReducedMotion) return;
+    pointerNormX = (e.clientX / Math.max(1, window.innerWidth)) * 2 - 1;
+    pointerNormY = (e.clientY / Math.max(1, window.innerHeight)) * 2 - 1;
+  },
+  { passive: true }
+);
+
+window.addEventListener('pointerleave', () => {
+  pointerNormX = 0;
+  pointerNormY = 0;
+});
 
 plateDots.forEach((dot) => {
   dot.addEventListener('click', () => {
@@ -103,6 +138,30 @@ plateDots.forEach((dot) => {
     }
   });
 });
+
+// Keyboard shortcuts (1-4 jump directly to chapters)
+window.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const map = { '1': 'scene-01', '2': 'scene-02', '3': 'scene-03', '4': 'scene-04' };
+  const targetId = map[e.key];
+  if (targetId) {
+    const el = document.getElementById(targetId);
+    if (el) el.scrollIntoView({ behavior: 'smooth' });
+  }
+});
+
+if (soundToggleBtn) {
+  soundToggleBtn.addEventListener('click', async () => {
+    const enabled = await audioScore.toggle();
+    soundToggleBtn.setAttribute('aria-pressed', String(enabled));
+    if (soundToggleLabel) {
+      soundToggleLabel.textContent = enabled ? 'SOUND ON' : 'SOUND OFF';
+    }
+    if (enabled) {
+      audioScore.setScene(activeSection);
+    }
+  });
+}
 
 if (backToTopBtn) {
   backToTopBtn.addEventListener('click', () => {
@@ -131,6 +190,7 @@ if (replayBtn) {
 function updateHud(sec) {
   if (activeSection === sec) return;
   activeSection = sec;
+  audioScore.setScene(sec);
 
   const activePlateTarget =
     sec === '01' || sec === 'T1'
@@ -148,26 +208,26 @@ function updateHud(sec) {
   if (!hudPlateLabel || !hudPlateSub) return;
 
   if (sec === '01') {
-    hudPlateLabel.textContent = 'PLATE 01';
-    hudPlateSub.textContent = '2026';
+    hudPlateLabel.textContent = 'CHAPTER I';
+    hudPlateSub.textContent = '2026 · DALLAS';
   } else if (sec === 'T1') {
-    hudPlateLabel.textContent = 'INTERLUDE I';
-    hudPlateSub.textContent = 'NORTH TO HILLCREST';
+    hudPlateLabel.textContent = 'FOLIATION I';
+    hudPlateSub.textContent = 'WINTER → SPRING';
   } else if (sec === '02') {
-    hudPlateLabel.textContent = 'PLATE 02';
+    hudPlateLabel.textContent = 'CHAPTER II';
     hudPlateSub.textContent = 'SMU · MAY 2026';
   } else if (sec === 'T2') {
-    hudPlateLabel.textContent = 'INTERLUDE II';
-    hudPlateSub.textContent = 'KINTSUGI & COMPASS';
+    hudPlateLabel.textContent = 'FOLIATION II';
+    hudPlateSub.textContent = 'SUMMER STILLNESS';
   } else if (sec === '03') {
-    hudPlateLabel.textContent = 'PLATE 03';
-    hudPlateSub.textContent = 'RECOVERY & HORIZONS';
+    hudPlateLabel.textContent = 'CHAPTER III';
+    hudPlateSub.textContent = 'RECOVERY & ROAD';
   } else if (sec === 'T3') {
-    hudPlateLabel.textContent = 'INTERLUDE III';
-    hudPlateSub.textContent = 'VELLUM & ASTROLABE';
+    hudPlateLabel.textContent = 'FOLIATION III';
+    hudPlateSub.textContent = 'RETURN TO CRAFT';
   } else {
-    hudPlateLabel.textContent = 'PLATE 04';
-    hudPlateSub.textContent = 'CRAFT · 2027';
+    hudPlateLabel.textContent = 'CHAPTER IV';
+    hudPlateSub.textContent = 'SYSTEMS · 2027';
   }
 }
 
@@ -184,8 +244,12 @@ function tick(now) {
   p03 += (target03 - p03) * 0.085;
   pT3 += (targetT3 - pT3) * 0.095;
   p04 += (target04 - p04) * 0.085;
+  overallP += (targetOverallP - overallP) * 0.12;
 
-  // Determine active chapter for HUD & auto-sketch triggers
+  // Smooth CRED-inspired 3D sketchbook perspective tilt
+  smoothTiltX += (pointerNormX - smoothTiltX) * 0.07;
+  smoothTiltY += (pointerNormY - smoothTiltY) * 0.07;
+
   if (target04 > 0.02 || targetT3 > 0.88) {
     updateHud('04');
     if (intro04StartMs === null) {
@@ -225,35 +289,34 @@ function tick(now) {
   if (renderer04) renderer04.render(currentMs, p04, intro04Sec);
 
   // Plate 01 title choreography
-  const title01In = smoothstep(2.35, 3.35, intro01Sec);
-  const title01Out = 1.0 - smoothstep(0.32, 0.72, p01);
+  const title01In = smoothstep(2.1, 3.1, intro01Sec);
+  const title01Out = 1.0 - smoothstep(0.36, 0.76, p01);
   const title01Alpha = title01In * title01Out;
-  const title01Y = lerp(18, 0, title01In) - p01 * 28;
+  const title01Y = lerp(18, 0, title01In) - p01 * 24;
 
   // Interlude captions choreography
-  const t1Alpha = smoothstep(0.16, 0.36, pT1) * (1.0 - smoothstep(0.72, 0.94, pT1));
-  const t2Alpha = smoothstep(0.16, 0.36, pT2) * (1.0 - smoothstep(0.72, 0.94, pT2));
-  const t3Alpha = smoothstep(0.16, 0.36, pT3) * (1.0 - smoothstep(0.72, 0.94, pT3));
+  const t1Alpha = smoothstep(0.14, 0.34, pT1) * (1.0 - smoothstep(0.74, 0.95, pT1));
+  const t2Alpha = smoothstep(0.14, 0.34, pT2) * (1.0 - smoothstep(0.74, 0.95, pT2));
+  const t3Alpha = smoothstep(0.14, 0.34, pT3) * (1.0 - smoothstep(0.74, 0.95, pT3));
 
   // Plate 02 title choreography
-  const title02In = Math.max(smoothstep(1.35, 2.25, intro02Sec), smoothstep(0.08, 0.32, p02));
+  const title02In = Math.max(smoothstep(1.2, 2.1, intro02Sec), smoothstep(0.06, 0.28, p02));
   const title02Out = 1.0 - smoothstep(0.78, 0.98, p02);
   const title02Alpha = title02In * title02Out * (targetT1 > 0.65 || target02 > 0 ? 1 : 0);
-  const title02Y = lerp(18, 0, title02In) - p02 * 18;
+  const title02Y = lerp(18, 0, title02In) - p02 * 16;
 
   // Plate 03 title choreography
-  const title03In = Math.max(smoothstep(1.35, 2.25, intro03Sec), smoothstep(0.08, 0.32, p03));
+  const title03In = Math.max(smoothstep(1.2, 2.1, intro03Sec), smoothstep(0.06, 0.28, p03));
   const title03Out = 1.0 - smoothstep(0.78, 0.98, p03);
   const title03Alpha = title03In * title03Out * (targetT2 > 0.65 || target03 > 0 ? 1 : 0);
-  const title03Y = lerp(18, 0, title03In) - p03 * 16;
+  const title03Y = lerp(18, 0, title03In) - p03 * 14;
 
   // Plate 04 title & colophon choreography
-  const title04In = Math.max(smoothstep(1.35, 2.25, intro04Sec), smoothstep(0.08, 0.32, p04));
+  const title04In = Math.max(smoothstep(1.2, 2.1, intro04Sec), smoothstep(0.06, 0.28, p04));
   const title04Alpha = title04In * (targetT3 > 0.65 || target04 > 0 ? 1 : 0);
-  const title04Y = lerp(18, 0, title04In) - p04 * 14;
+  const title04Y = lerp(18, 0, title04In) - p04 * 12;
   const colophonAlpha = smoothstep(0.68, 0.92, p04);
 
-  // HUD contrast adaptation (light text only during deep midnight in Plate 01)
   const hudDark = p01 * (1.0 - smoothstep(0.0, 0.35, pT1));
 
   const rootStyle = document.documentElement.style;
@@ -284,6 +347,22 @@ function tick(now) {
   rootStyle.setProperty('--colophon-alpha', colophonAlpha.toFixed(4));
 
   rootStyle.setProperty('--hud-dark', hudDark.toFixed(4));
+  rootStyle.setProperty('--overall-p', overallP.toFixed(4));
+
+  // Update 3D tilt & parallax variables
+  const tiltRx = (-smoothTiltY * 2.2).toFixed(3);
+  const tiltRy = (smoothTiltX * 2.6).toFixed(3);
+  const paraX = (-smoothTiltX * 14).toFixed(2);
+  const paraY = (-smoothTiltY * 10).toFixed(2);
+  const sheenX = (50 + smoothTiltX * 32).toFixed(1);
+  const sheenY = (50 + smoothTiltY * 32).toFixed(1);
+
+  rootStyle.setProperty('--tilt-rx', `${tiltRx}deg`);
+  rootStyle.setProperty('--tilt-ry', `${tiltRy}deg`);
+  rootStyle.setProperty('--parallax-x', `${paraX}px`);
+  rootStyle.setProperty('--parallax-y', `${paraY}px`);
+  rootStyle.setProperty('--sheen-x', `${sheenX}%`);
+  rootStyle.setProperty('--sheen-y', `${sheenY}%`);
 
   rafId = window.requestAnimationFrame(tick);
 }

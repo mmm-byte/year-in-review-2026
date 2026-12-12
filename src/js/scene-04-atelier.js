@@ -1,11 +1,9 @@
 // Plate 04: The Architect's Desk, Multi-Agent Systems & Looking Ahead to 2027
-// Hand-drawn fountain-pen, cobalt-blueprint & gold-leaf atelier illustration:
+// Hand-drawn fountain-pen, cobalt-blueprint & gold-leaf atelier illustration with 3D depth:
 // - Wide arched studio window looking out onto the pre-dawn Dallas horizon & 2027 crescent moon
 // - An architect's wooden drafting table with cross-hatched shadow depth
-// - Open leather-bound sketchbook & brass inkwell with feather quill
-// - Floating above the desk: a luminous hand-inked 8-node Multi-Agent Reasoning Graph
-//   (representing Kairon, LabGenie consensus graphs & ParkingPro systems) whose edges
-//   illuminate in 24k gold leaf as the viewer scrolls toward 2027.
+// - Open leather-bound sketchbook & brass inkwell with fountain nib
+// - Floating 3D geodesic reasoning sphere & 7-node Multi-Agent Graph illuminating in 24k gold
 
 import {
   clamp01,
@@ -15,6 +13,7 @@ import {
   seededRandom,
   smoothstep
 } from './ink-primitives.js';
+import { drawRotating3DPolyhedron } from './depth-3d.js';
 
 export function createScene04Renderer(canvas) {
   const ctx = canvas.getContext('2d');
@@ -28,15 +27,14 @@ export function createScene04Renderer(canvas) {
   let height = 720;
   let dpr = 1;
 
-  // Hand-drawn multi-agent reasoning graph nodes hovering above the drafting desk
   const graphNodes = [
-    { id: 'ORCH', nx: 0.5, ny: 0.43, r: 9, gold: true },
-    { id: 'NLI', nx: 0.36, ny: 0.37, r: 6.5, gold: false },
-    { id: 'RISK', nx: 0.64, ny: 0.37, r: 6.5, gold: false },
-    { id: 'RAG', nx: 0.31, ny: 0.49, r: 6, gold: false },
-    { id: 'GATE', nx: 0.69, ny: 0.49, r: 6, gold: false },
-    { id: 'EXEC', nx: 0.42, ny: 0.53, r: 6, gold: true },
-    { id: 'EVAL', nx: 0.58, ny: 0.53, r: 6, gold: true }
+    { id: 'ORCH', nx: 0.5, ny: 0.45, r: 9, gold: true },
+    { id: 'NLI', nx: 0.36, ny: 0.39, r: 6.5, gold: false },
+    { id: 'RISK', nx: 0.64, ny: 0.39, r: 6.5, gold: false },
+    { id: 'RAG', nx: 0.31, ny: 0.51, r: 6, gold: false },
+    { id: 'GATE', nx: 0.69, ny: 0.51, r: 6, gold: false },
+    { id: 'EXEC', nx: 0.42, ny: 0.55, r: 6, gold: true },
+    { id: 'EVAL', nx: 0.58, ny: 0.55, r: 6, gold: true }
   ];
 
   const graphEdges = [
@@ -54,7 +52,7 @@ export function createScene04Renderer(canvas) {
 
   const starMotifs = Array.from({ length: 18 }, () => ({
     rx: 0.28 + rand() * 0.44,
-    ry: 0.24 + rand() * 0.24,
+    ry: 0.26 + rand() * 0.22,
     size: 1.4 + rand() * 1.8,
     phase: rand() * Math.PI * 2
   }));
@@ -73,7 +71,7 @@ export function createScene04Renderer(canvas) {
 
     const minDim = Math.min(width, height);
     const winW = Math.min(width * 0.54, minDim * 0.84);
-    const winH = minDim * 0.42;
+    const winH = minDim * 0.4;
     const cx = width * 0.5;
     const leftX = cx - winW * 0.5;
     const rightX = cx + winW * 0.5;
@@ -83,7 +81,6 @@ export function createScene04Renderer(canvas) {
     const frameP = clamp01(buildP / 0.6);
     ctx.save();
 
-    // Twilight-to-2027-dawn sky wash inside the arched atelier window
     if (frameP > 0.2) {
       ctx.save();
       ctx.beginPath();
@@ -101,7 +98,6 @@ export function createScene04Renderer(canvas) {
       ctx.fillStyle = skyGrad;
       ctx.fillRect(leftX, archSpringY - archR, winW, winH + archR);
 
-      // Subtle pre-dawn stars & delicate crescent moon
       starMotifs.forEach((st) => {
         const twinkle = 0.5 + 0.5 * Math.sin(timeSec * 2.2 + st.phase);
         ctx.fillStyle = `rgba(212, 148, 42, ${0.65 * twinkle * frameP})`;
@@ -110,7 +106,6 @@ export function createScene04Renderer(canvas) {
         ctx.fill();
       });
 
-      // Gold-leaf crescent moon in upper-right arch
       const moonX = cx + archR * 0.48;
       const moonY = archSpringY - archR * 0.38;
       ctx.fillStyle = `rgba(232, 176, 72, ${0.85 * frameP})`;
@@ -125,7 +120,6 @@ export function createScene04Renderer(canvas) {
       ctx.restore();
     }
 
-    // Hand-inked arched window mullions & casement frame
     drawHandLine(ctx, leftX, deskY, leftX, archSpringY, frameP, { color: '#17181c', width: 1.6, seed: 101 });
     drawHandLine(ctx, rightX, deskY, rightX, archSpringY, frameP, { color: '#17181c', width: 1.6, seed: 102 });
 
@@ -135,7 +129,6 @@ export function createScene04Renderer(canvas) {
     ctx.arc(cx, archSpringY, archR, Math.PI, Math.PI + Math.PI * frameP);
     ctx.stroke();
 
-    // Inner casement mullions
     const mullionP = smoothstep(0.35, 0.85, buildP);
     if (mullionP > 0) {
       drawHandLine(ctx, cx - winW * 0.18, deskY, cx - winW * 0.18, archSpringY - archR * 0.92, mullionP, {
@@ -165,7 +158,6 @@ export function createScene04Renderer(canvas) {
     const cx = width * 0.5;
     const deskSpan = width * 0.44 * deskP;
 
-    // Tactile warm parchment/oak tabletop fill
     ctx.save();
     ctx.fillStyle = `rgba(236, 227, 212, ${0.96 * deskP})`;
     ctx.fillRect(cx - deskSpan, deskY, deskSpan * 2, height - deskY);
@@ -177,7 +169,6 @@ export function createScene04Renderer(canvas) {
     });
     ctx.restore();
 
-    // Double-ruled tabletop edge
     drawHandLine(ctx, cx - deskSpan, deskY, cx + deskSpan, deskY, 1, {
       color: '#17181c',
       width: 1.75,
@@ -189,14 +180,12 @@ export function createScene04Renderer(canvas) {
       seed: 202
     });
 
-    // Open Leather-Bound Sketchbook & Brass Inkwell on Desk
     const propP = smoothstep(0.5, 1.0, buildP);
     if (propP > 0) {
       const bookW = Math.min(220, width * 0.22);
       const bookH = 34;
       const bookTop = deskY - 6;
 
-      // Left & right open folio pages in perspective
       ctx.save();
       ctx.fillStyle = '#faf6ee';
       ctx.strokeStyle = '#17181c';
@@ -222,7 +211,7 @@ export function createScene04Renderer(canvas) {
       ctx.fill();
       ctx.stroke();
 
-      // Gold ribbon bookmark draping over desk edge
+      // Gold ribbon bookmark
       ctx.strokeStyle = '#c58b2a';
       ctx.lineWidth = 1.8;
       ctx.beginPath();
@@ -230,7 +219,7 @@ export function createScene04Renderer(canvas) {
       ctx.quadraticCurveTo(cx + 8, bookTop + bookH + 22, cx + 3, bookTop + bookH + 38);
       ctx.stroke();
 
-      // Brass Inkwell & Upright Fountain Nib to the right of the sketchbook
+      // Brass Inkwell & Upright Fountain Nib
       const wellX = cx + bookW * 0.68;
       const wellY = deskY + 12;
       ctx.fillStyle = 'rgba(35, 66, 107, 0.85)';
@@ -241,7 +230,6 @@ export function createScene04Renderer(canvas) {
       ctx.fill();
       ctx.stroke();
 
-      // Fountain pen resting diagonally in the inkwell
       drawHandLine(ctx, wellX, wellY - 8, wellX + 26, wellY - 46, propP, {
         color: '#c58b2a',
         width: 2.0,
@@ -249,7 +237,7 @@ export function createScene04Renderer(canvas) {
         seed: 222
       });
 
-      // Warm Brass Desk Lamp on Left Edge casting golden pool
+      // Warm Brass Desk Lamp
       const lampBaseX = cx - bookW * 0.78;
       const lampBaseY = deskY + 14;
       drawHandLine(ctx, lampBaseX - 14, lampBaseY, lampBaseX + 14, lampBaseY, propP, {
@@ -268,7 +256,6 @@ export function createScene04Renderer(canvas) {
         seed: 232
       });
 
-      // Lamp shade & warm ambient glow
       const shadeX = lampBaseX + 22;
       const shadeY = lampBaseY - 80;
       const lampGlow = ctx.createRadialGradient(shadeX, shadeY + 14, 4, shadeX + 18, shadeY + 55, 110);
@@ -292,17 +279,28 @@ export function createScene04Renderer(canvas) {
       ctx.restore();
     }
 
-    // Floating Multi-Agent Architecture Graph sketched in Cobalt & Gold Leaf above the open folio
+    // 3D Rotating Geodesic Core + Floating 7-Node Multi-Agent Architecture Graph
     const graphP = smoothstep(0.45, 1.0, buildP);
     if (graphP > 0) {
       ctx.save();
+
+      drawRotating3DPolyhedron(ctx, {
+        cx: width * 0.5,
+        cy: height * 0.46,
+        radius: Math.min(width, height) * 0.145 * graphP,
+        rotX: 0.4 + Math.sin(timeSec * 0.35) * 0.15,
+        rotY: timeSec * 0.38,
+        alpha: 0.32 * graphP,
+        inkColor: 'rgba(35, 66, 107, 0.35)',
+        goldColor: '#c58b2a'
+      });
+
       const nodesPos = graphNodes.map((n, idx) => ({
         ...n,
         x: n.nx * width + Math.cos(timeSec * 1.1 + idx) * 3.5,
         y: n.ny * height + Math.sin(timeSec * 1.3 + idx * 1.4) * 3.5
       }));
 
-      // Edges
       graphEdges.forEach(([aIdx, bIdx], eIdx) => {
         const edgeP = smoothstep(eIdx * 0.05, eIdx * 0.05 + 0.45, graphP);
         if (edgeP <= 0) return;
@@ -318,7 +316,6 @@ export function createScene04Renderer(canvas) {
         });
       });
 
-      // Nodes
       nodesPos.forEach((n, idx) => {
         const nodeP = smoothstep(idx * 0.06, idx * 0.06 + 0.35, graphP);
         if (nodeP <= 0) return;
@@ -333,7 +330,7 @@ export function createScene04Renderer(canvas) {
 
         if (nodeP > 0.75) {
           ctx.font = '700 9px ui-monospace, monospace';
-          ctx.fillStyle = 'rgba(23, 24, 28, 0.72)';
+          ctx.fillStyle = 'rgba(23, 24, 28, 0.76)';
           ctx.fillText(n.id, n.x - 11, n.y - n.r - 5);
         }
       });
@@ -350,9 +347,8 @@ export function createScene04Renderer(canvas) {
     const scrollBuild = smoothstep(0.0, 0.32, scrollProgress);
     const buildP = Math.max(autoBuild, scrollBuild);
 
-    // Scroll illuminates the multi-agent graph in gold leaf and warms the window into 2027 dawn
     const dawn2027 = smoothstep(0.22, 0.88, scrollProgress);
-    const deskY = height * 0.73;
+    const deskY = height * 0.74;
 
     drawStudioWindow(deskY, buildP, dawn2027, timeSec);
     drawArchitectWorkbench(deskY, buildP, dawn2027, timeSec);
