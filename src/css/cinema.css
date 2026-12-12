@@ -33,13 +33,14 @@ body.film-body {
   width: 100%;
 }
 
-/* 320vh cinema runway:
-   0.00 - 0.32 : Real New Year Fireworks curtain & forward camera push-through
-   0.32 - 1.00 : 2.5D Photorealistic Downtown Dallas aerial-to-skyline glide with live bursts */
+/* 340vh cinema runway:
+   0.00 - 0.30 : Real New Year Fireworks curtain & forward camera push-through
+   0.30 - 1.00 : 3D Floating Downtown Dallas Island hovering above Trinity River shadow & reflections,
+                 crowned by GLSL fireworks and an airplane towing HAPPY NEW YEAR 2026 */
 .scene-track {
   position: relative;
   width: 100%;
-  height: 320vh;
+  height: 340vh;
 }
 
 .scene-stage {
@@ -102,7 +103,6 @@ body.film-body {
   background:
     radial-gradient(circle at 50% 44%, rgba(255, 198, 118, 0.22), rgba(232, 92, 128, 0.1) 42%, transparent 74%),
     linear-gradient(180deg, rgba(2, 4, 10, 0.42) 0%, rgba(2, 4, 10, 0.12) 45%, rgba(2, 4, 10, 0.72) 100%);
-  mix-blend-mode: normal;
 }
 
 .opening-countdown-stamp {
@@ -134,7 +134,7 @@ body.film-body {
     0 14px 48px rgba(0, 0, 0, 0.95);
 }
 
-/* Full-Viewport 2.5D Photorealistic WebGL Canvas */
+/* Full-Viewport 3D WebGL Canvas */
 .scene-webgl {
   position: absolute;
   inset: 0;
