@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2026 — High Above the Reunion</title>
+  <title>2026 — Midnight Over Downtown Dallas</title>
   <link rel="stylesheet" href="src/css/cinema.css" />
   <script type="importmap">
     {
@@ -16,29 +16,39 @@
 </head>
 <body class="film-body">
   <main id="film-story" class="film-story" aria-label="2026 Film Story">
-    <!-- Scene 01: High Above the Reunion — Hybrid 3D WebGL Camera + Motion-Plate & Volumetric Atmosphere -->
-    <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: High Above the Reunion">
+    <!-- Scene 01: Midnight Fireworks Opening -> Iris/Push-Through into Downtown Dallas Skyline -->
+    <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: New Year Midnight Over Downtown Dallas">
       <div class="scene-stage">
-        <!-- Layered Motion Plate: High-altitude twilight horizon, clouds & cinema camera framing -->
-        <div class="motion-plate" aria-hidden="true">
-          <div class="motion-sky-layer"></div>
-          <div class="motion-cloud-drift"></div>
-          <div class="motion-aerial-grid"></div>
+        <!-- Act I Opening Plate: Full-Screen New Year Fireworks Video / GPU Pyro Stage -->
+        <div class="opening-fireworks-plate" aria-hidden="true">
+          <video
+            id="opening-fireworks-video"
+            class="opening-video"
+            autoplay
+            muted
+            loop
+            playsinline
+            preload="auto"
+          >
+            <source src="assets/new-year-fireworks.mp4" type="video/mp4" />
+          </video>
+          <div class="opening-pyro-glow"></div>
+          <div class="opening-countdown-stamp">
+            <span class="stamp-kicker">MIDNIGHT · DALLAS</span>
+            <h1 class="stamp-year">2026</h1>
+          </div>
         </div>
 
-        <!-- True 3D WebGL Camera & Fireworks / Skyline / Corridor Stage -->
+        <!-- Act II / III: Full-Screen 3D WebGL Downtown Dallas & GPU Pyro Shader Stage -->
         <canvas id="scene-01-webgl" class="scene-canvas scene-webgl" aria-hidden="true"></canvas>
 
-        <!-- Atmospheric volumetric mist & optical light-wash plate -->
+        <!-- Volumetric atmospheric depth & optical lens flare wash -->
         <div class="motion-atmosphere-plate" aria-hidden="true"></div>
-
-        <!-- Subtle analog grain & anamorphic lens vignette -->
         <div class="film-grain" aria-hidden="true"></div>
         <div class="film-vignette" aria-hidden="true"></div>
         <div class="letterbox-bar letterbox-top" aria-hidden="true"></div>
         <div class="letterbox-bar letterbox-bottom" aria-hidden="true"></div>
 
-        <!-- Ultra-minimal film slate stamp -->
         <header class="film-slate-hud" aria-hidden="true">
           <span class="slate-mark">01</span>
           <span class="slate-divider">/</span>

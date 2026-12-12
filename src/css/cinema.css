@@ -1,9 +1,10 @@
 :root {
-  --bg-void: #03060e;
-  --ink-dim: rgba(244, 247, 255, 0.75);
+  --bg-void: #02040a;
+  --ink-dim: rgba(244, 247, 255, 0.78);
   --accent-amber: #ffbe6b;
   --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
   --scroll-p: 0;
+  --intro-reveal: 0;
 }
 
 *,
@@ -32,11 +33,13 @@ body.film-body {
   width: 100%;
 }
 
-/* Tall scroll runway for smooth top-to-side 3D camera scrubbing */
+/* 300vh runway:
+   0.00 - 0.30 : Full-screen New Year fireworks opening & camera push-through
+   0.30 - 1.00 : Sweeping 3D dive from high above into Downtown Dallas skyline & Reunion Tower */
 .scene-track {
   position: relative;
   width: 100%;
-  height: 240vh;
+  height: 300vh;
 }
 
 .scene-stage {
@@ -45,111 +48,127 @@ body.film-body {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: #03060e;
+  background: #02040a;
 }
 
-/* Motion-Plate Layer: Continuous twilight sky, drifting clouds, and aerial perspective sweep */
-.motion-plate {
+/* Act I Opening Plate: Real Video + Optical Pyro Glow + 2026 Title Card */
+.opening-fireworks-plate {
   position: absolute;
-  inset: -12%;
-  z-index: 1;
+  inset: 0;
+  z-index: 3;
+  display: grid;
+  place-items: center;
   pointer-events: none;
-  transform: translate3d(
-      calc((var(--scroll-p) - 0.5) * -4.5vw),
-      calc(var(--scroll-p) * -4.5vh),
-      0
-    )
-    scale(calc(1.06 + var(--scroll-p) * 0.08));
-  will-change: transform;
+  opacity: calc(1 - var(--intro-reveal));
+  transform: scale(calc(1 + var(--intro-reveal) * 0.42));
+  filter: blur(calc(var(--intro-reveal) * 14px));
+  will-change: transform, opacity, filter;
 }
 
-.motion-sky-layer {
+.opening-video {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.6s ease;
+  filter: contrast(1.12) saturate(1.15);
+}
+
+.opening-video.is-ready {
+  opacity: 0.92;
+}
+
+.opening-pyro-glow {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(ellipse 75% 45% at 52% 68%, rgba(255, 152, 82, 0.24), rgba(114, 72, 128, 0.1) 55%, transparent 78%),
-    linear-gradient(180deg, #02050d 0%, #07132b 34%, #132548 66%, #2c2238 100%);
+    radial-gradient(circle at 50% 42%, rgba(255, 198, 118, 0.16), rgba(232, 92, 128, 0.08) 38%, transparent 72%);
+  mix-blend-mode: screen;
 }
 
-.motion-cloud-drift {
-  position: absolute;
-  inset: 8% -15% 28% -15%;
-  background:
-    radial-gradient(ellipse 38% 14% at 24% 42%, rgba(190, 148, 178, 0.13), transparent 72%),
-    radial-gradient(ellipse 46% 16% at 64% 34%, rgba(124, 154, 212, 0.12), transparent 74%),
-    radial-gradient(ellipse 36% 12% at 82% 54%, rgba(255, 168, 108, 0.14), transparent 70%);
-  filter: blur(18px);
-  animation: cloudPlateDrift 28s ease-in-out infinite alternate;
-}
-
-.motion-aerial-grid {
-  position: absolute;
-  inset: 38% -20% -25% -20%;
-  opacity: calc(0.45 * (1 - var(--scroll-p) * 0.85));
-  background-image:
-    linear-gradient(to right, rgba(132, 182, 236, 0.08) 1px, transparent 1px),
-    linear-gradient(to bottom, rgba(132, 182, 236, 0.08) 1px, transparent 1px);
-  background-size: 72px 72px;
-  transform: perspective(680px)
-    rotateX(calc(64deg - var(--scroll-p) * 26deg))
-    translateY(calc(var(--scroll-p) * -10vh));
-  transform-origin: 50% 0%;
-}
-
-/* True 3D WebGL Canvas */
-.scene-webgl {
+.opening-countdown-stamp {
   position: relative;
+  z-index: 2;
+  text-align: center;
+  transform: translateY(calc(var(--intro-reveal) * -4vh));
+}
+
+.stamp-kicker {
+  display: block;
+  font-size: clamp(0.68rem, 1vw, 0.85rem);
+  letter-spacing: 0.48em;
+  color: rgba(255, 224, 174, 0.85);
+  margin-bottom: 0.65rem;
+  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+}
+
+.stamp-year {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: clamp(4.2rem, 13vw, 10.5rem);
+  font-weight: 800;
+  letter-spacing: 0.14em;
+  line-height: 0.95;
+  color: #fff8eb;
+  text-shadow:
+    0 0 38px rgba(255, 184, 92, 0.55),
+    0 12px 44px rgba(0, 0, 0, 0.9);
+}
+
+/* Full-Viewport 3D WebGL Canvas (always active behind & through transition) */
+.scene-webgl {
+  position: absolute;
+  inset: 0;
   z-index: 2;
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* Volumetric atmospheric mist & warm light-wash plate above 3D stage */
+/* Volumetric atmospheric mist & warm horizon wash */
 .motion-atmosphere-plate {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  pointer-events: none;
-  background:
-    radial-gradient(circle at 50% 44%, rgba(255, 198, 132, 0.05), transparent 58%),
-    linear-gradient(180deg, rgba(2, 5, 12, 0.36) 0%, transparent 24%, transparent 72%, rgba(2, 4, 10, 0.68) 100%);
-}
-
-/* Subtle analog film grain overlay */
-.film-grain {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
-  opacity: 0.04;
+  background:
+    radial-gradient(ellipse 75% 42% at 50% 72%, rgba(255, 152, 82, 0.14), transparent 72%),
+    linear-gradient(180deg, rgba(2, 4, 10, 0.34) 0%, transparent 22%, transparent 75%, rgba(2, 4, 10, 0.72) 100%);
+}
+
+.film-grain {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: 0.045;
   background-image: radial-gradient(rgba(255, 255, 255, 0.45) 0.6px, transparent 0.6px);
   background-size: 3px 3px;
   mix-blend-mode: overlay;
 }
 
-/* Cinematic lens vignette */
 .film-vignette {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 6;
   pointer-events: none;
   background: radial-gradient(
-    ellipse at 54% 48%,
-    transparent 50%,
-    rgba(2, 5, 11, 0.46) 82%,
-    rgba(1, 3, 8, 0.84) 100%
+    ellipse at 52% 48%,
+    transparent 48%,
+    rgba(2, 4, 10, 0.48) 82%,
+    rgba(1, 2, 7, 0.88) 100%
   );
 }
 
-/* Subtle cinema widescreen framing bars */
 .letterbox-bar {
   position: absolute;
   left: 0;
   right: 0;
   height: 4.2vh;
-  z-index: 6;
-  background: #020409;
+  z-index: 7;
+  background: #02040a;
   pointer-events: none;
 }
 
@@ -161,7 +180,6 @@ body.film-body {
   bottom: 0;
 }
 
-/* Ultra-minimal film slate stamp */
 .film-slate-hud {
   position: fixed;
   top: calc(4.2vh + 0.9rem);
@@ -190,7 +208,6 @@ body.film-body {
   opacity: 0.85;
 }
 
-/* Minimal vertical scroll hairline cue */
 .scroll-cue {
   position: fixed;
   right: 1.5rem;
@@ -198,7 +215,7 @@ body.film-body {
   z-index: 20;
   height: 3.25rem;
   width: 1px;
-  background: rgba(255, 255, 255, 0.14);
+  background: rgba(255, 255, 255, 0.16);
   overflow: hidden;
   pointer-events: none;
 }
@@ -209,15 +226,6 @@ body.film-body {
   height: 1.1rem;
   background: linear-gradient(to bottom, transparent, var(--accent-amber));
   animation: cueDrop 2.4s var(--ease-cinema) infinite;
-}
-
-@keyframes cloudPlateDrift {
-  0% {
-    transform: translate3d(-2%, 0, 0) scale(1);
-  }
-  100% {
-    transform: translate3d(2.5%, -1.5%, 0) scale(1.04);
-  }
 }
 
 @keyframes cueDrop {
@@ -235,16 +243,10 @@ body.film-body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .motion-plate,
-  .motion-cloud-drift,
-  .motion-aerial-grid,
+  .opening-fireworks-plate,
   .scroll-line {
     animation: none;
     transform: none;
-  }
-
-  .scroll-line {
-    transform: translateY(0.8rem);
-    opacity: 0.5;
+    filter: none;
   }
 }

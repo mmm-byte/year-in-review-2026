@@ -3,10 +3,25 @@ import { createScene01Renderer } from './scene-01-dallas.js';
 const sceneTrack = document.getElementById('scene-01');
 const canvas = document.getElementById('scene-01-webgl');
 const scrollCue = document.querySelector('.scroll-cue');
+const openingVideo = document.getElementById('opening-fireworks-video');
 
 let scrollProgress = 0;
 let targetProgress = 0;
 let rafId = null;
+
+function smoothstep(edge0, edge1, x) {
+  const t = Math.min(1, Math.max(0, (x - edge0) / Math.max(0.0001, edge1 - edge0)));
+  return t * t * (3 - 2 * t);
+}
+
+if (openingVideo) {
+  const markVideoReady = () => openingVideo.classList.add('is-ready');
+  openingVideo.addEventListener('loadeddata', markVideoReady, { once: true });
+  openingVideo.addEventListener('canplay', markVideoReady, { once: true });
+  openingVideo.play().catch(() => {
+    // Autoplay blocked or video file not yet added: GPU pyro shader opening stays active seamlessly
+  });
+}
 
 function computeSceneProgress() {
   if (!sceneTrack) return 0;
@@ -26,12 +41,16 @@ function handleScroll() {
 const renderer = canvas ? createScene01Renderer(canvas) : null;
 
 function tick(now) {
-  scrollProgress += (targetProgress - scrollProgress) * 0.08;
+  scrollProgress += (targetProgress - scrollProgress) * 0.075;
   if (Math.abs(targetProgress - scrollProgress) < 0.0003) {
     scrollProgress = targetProgress;
   }
 
+  // First 32% of scroll dissolves & pushes through the opening fireworks curtain into Downtown Dallas
+  const introReveal = smoothstep(0.03, 0.34, scrollProgress);
+
   document.documentElement.style.setProperty('--scroll-p', scrollProgress.toFixed(4));
+  document.documentElement.style.setProperty('--intro-reveal', introReveal.toFixed(4));
 
   if (renderer) {
     renderer.render(now || 0, scrollProgress);
