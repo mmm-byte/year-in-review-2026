@@ -4,11 +4,6 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
 export const DALLAS_MEDIA_SOURCES = {
-  fireworksOpening: [
-    'assets/opening-fireworks.jpg',
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Fireworks%20on%20New%20Year%27s%20Eve%20in%20a%20small%20Swabian%20village%20(1),%20brightened.jpg?width=2560',
-    'https://commons.wikimedia.org/wiki/Special:FilePath/Fireworks%20in%20Helsinki,%20Finland;%202022%E2%80%932023%20New%20Year%27s%20Eve%20(1).jpg?width=2560'
-  ],
   skylineBackdrop: [
     'assets/dallas-skyline-night.jpg',
     'https://commons.wikimedia.org/wiki/Special:FilePath/Dallas%20skyline%20at%20night%20over%20the%20Trinity%20River%20in%202015.png?width=2560',
@@ -29,8 +24,12 @@ function lerp(a, b, t) {
   return a + (b - a) * t;
 }
 
+function clamp01(v) {
+  return Math.min(1, Math.max(0, v));
+}
+
 function smoothstep(edge0, edge1, x) {
-  const t = Math.min(1, Math.max(0, (x - edge0) / Math.max(0.0001, edge1 - edge0)));
+  const t = clamp01((x - edge0) / Math.max(0.0001, edge1 - edge0));
   return t * t * (3 - 2 * t);
 }
 
@@ -56,7 +55,6 @@ function loadTextureWithFallback(urls, onLoaded) {
   tryIndex(0);
 }
 
-// High-detail photographic skyscraper curtain-wall texture with realistic glass reflections & lit office floors
 function createPhotorealFacadeTexture(seed, tintHex = '#ffd596', glassHex = '#0a162b') {
   const canvas = document.createElement('canvas');
   canvas.width = 256;
@@ -71,7 +69,6 @@ function createPhotorealFacadeTexture(seed, tintHex = '#ffd596', glassHex = '#0a
   ctx.fillStyle = baseGrad;
   ctx.fillRect(0, 0, 256, 512);
 
-  // Subtle vertical sky-reflection streaks across glass curtain wall
   for (let i = 0; i < 14; i++) {
     const sx = rand() * 256;
     const sw = 4 + rand() * 14;
@@ -79,7 +76,6 @@ function createPhotorealFacadeTexture(seed, tintHex = '#ffd596', glassHex = '#0a
     ctx.fillRect(sx, 0, sw, 512);
   }
 
-  // Mullion grid
   ctx.strokeStyle = 'rgba(120, 168, 224, 0.16)';
   ctx.lineWidth = 1;
   for (let x = 0; x <= 256; x += 16) {
@@ -95,9 +91,8 @@ function createPhotorealFacadeTexture(seed, tintHex = '#ffd596', glassHex = '#0a
     ctx.stroke();
   }
 
-  // Realistic occupied office floors & warm interior bays
   for (let y = 4; y < 504; y += 12) {
-    if (y % 84 === 0) continue; // Mechanical floor band
+    if (y % 84 === 0) continue;
     const floorOccupancy = rand();
     if (floorOccupancy < 0.25) continue;
 
@@ -106,7 +101,6 @@ function createPhotorealFacadeTexture(seed, tintHex = '#ffd596', glassHex = '#0a
         const isWarm = rand() > 0.28;
         ctx.fillStyle = isWarm ? tintHex : 'rgba(186, 228, 255, 0.85)';
         ctx.fillRect(x, y, 10, 5);
-        // Subtle interior ceiling glow
         ctx.fillStyle = isWarm ? 'rgba(255, 210, 140, 0.22)' : 'rgba(175, 220, 255, 0.18)';
         ctx.fillRect(x - 1, y - 1, 12, 7);
       }
@@ -121,7 +115,6 @@ function createPhotorealFacadeTexture(seed, tintHex = '#ffd596', glassHex = '#0a
   return tex;
 }
 
-// Radial soft shadow texture cast onto the Trinity River surface beneath the floating Downtown island
 function createIslandShadowTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 512;
@@ -129,8 +122,8 @@ function createIslandShadowTexture() {
   const ctx = canvas.getContext('2d');
 
   const grad = ctx.createRadialGradient(256, 256, 24, 256, 256, 245);
-  grad.addColorStop(0, 'rgba(0, 2, 8, 0.92)');
-  grad.addColorStop(0.45, 'rgba(1, 4, 14, 0.72)');
+  grad.addColorStop(0, 'rgba(0, 2, 8, 0.94)');
+  grad.addColorStop(0.45, 'rgba(1, 4, 14, 0.74)');
   grad.addColorStop(0.78, 'rgba(2, 6, 20, 0.28)');
   grad.addColorStop(1, 'rgba(2, 6, 20, 0.0)');
 
@@ -142,7 +135,6 @@ function createIslandShadowTexture() {
   return tex;
 }
 
-// Crisp LED / Illuminated Tow Banner Texture: "★ HAPPY NEW YEAR 2026 ★"
 function createNewYearBannerTexture() {
   const canvas = document.createElement('canvas');
   canvas.width = 1536;
@@ -151,7 +143,6 @@ function createNewYearBannerTexture() {
 
   ctx.clearRect(0, 0, 1536, 256);
 
-  // Dark translucent midnight silk banner body with gold border trim
   const bodyGrad = ctx.createLinearGradient(0, 24, 0, 232);
   bodyGrad.addColorStop(0, 'rgba(8, 14, 30, 0.92)');
   bodyGrad.addColorStop(0.5, 'rgba(16, 24, 48, 0.95)');
@@ -172,7 +163,6 @@ function createNewYearBannerTexture() {
   ctx.roundRect(36, 38, 1464, 180, 18);
   ctx.stroke();
 
-  // Glowing golden headline
   ctx.save();
   ctx.font = '800 84px -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif';
   ctx.textAlign = 'center';
@@ -189,52 +179,88 @@ function createNewYearBannerTexture() {
   return tex;
 }
 
-// Custom GLSL Trinity River Water Shader (ripples + city reflection shimmer + firework flash reflection)
-const RIVER_VERTEX_SHADER = /* glsl */ `
+// Ocean & River Shader with Physical Asteroid Impact Shockwave Rings + City & Fireworks Reflections
+const OCEAN_VERTEX_SHADER = /* glsl */ `
+  uniform float uTime;
+  uniform float uShockProgress;
+  uniform vec2 uImpactCenter;
+
   varying vec2 vUv;
   varying vec3 vWorldPos;
+  varying float vWaveHeight;
+
   void main() {
     vUv = uv;
-    vec4 wp = modelMatrix * vec4(position, 1.0);
+    vec3 pos = position;
+
+    // World XZ coordinates on horizontal plane
+    vec4 wp = modelMatrix * vec4(pos, 1.0);
+    float dist = length(wp.xz - uImpactCenter);
+
+    // Expanding physical impact shockwave ring across the ocean
+    float shockRadius = uShockProgress * 240.0;
+    float ringBand = exp(-pow((dist - shockRadius) * 0.085, 2.0));
+    float ringDecay = (1.0 - uShockProgress) * smoothstep(0.0, 0.06, uShockProgress);
+    float crest = sin((dist - shockRadius) * 0.45) * ringBand * ringDecay * 14.0;
+
+    // Ambient ocean swell
+    float swell = sin(wp.x * 0.06 + uTime * 1.4) * cos(wp.z * 0.06 - uTime * 1.1) * 0.85;
+    wp.y += crest + swell;
+    vWaveHeight = crest + swell;
     vWorldPos = wp.xyz;
+
     gl_Position = projectionMatrix * viewMatrix * wp;
   }
 `;
 
-const RIVER_FRAGMENT_SHADER = /* glsl */ `
+const OCEAN_FRAGMENT_SHADER = /* glsl */ `
   uniform float uTime;
+  uniform float uShockProgress;
+  uniform vec2 uImpactCenter;
   uniform float uFireworkFlash;
   uniform vec3 uFlashColor;
+  uniform float uCityReveal;
 
   varying vec2 vUv;
   varying vec3 vWorldPos;
+  varying float vWaveHeight;
 
   void main() {
     vec2 p = vWorldPos.xz * 0.045;
 
-    // Multi-layered animated water ripples
-    float w1 = sin(p.x * 3.4 + uTime * 1.45 + cos(p.y * 2.2 - uTime * 0.9));
-    float w2 = cos(p.y * 5.8 - uTime * 1.85 + sin(p.x * 4.1 + uTime * 1.1));
-    float w3 = sin((p.x + p.y) * 8.5 + uTime * 2.4);
+    float w1 = sin(p.x * 3.4 + uTime * 1.55 + cos(p.y * 2.2 - uTime * 0.95));
+    float w2 = cos(p.y * 5.8 - uTime * 1.95 + sin(p.x * 4.1 + uTime * 1.15));
+    float w3 = sin((p.x + p.y) * 8.5 + uTime * 2.5);
     float ripple = (w1 * 0.45 + w2 * 0.35 + w3 * 0.2);
 
-    // Deep Trinity River midnight palette
-    vec3 deepWater = vec3(0.012, 0.026, 0.058);
-    vec3 crestColor = vec3(0.055, 0.115, 0.215);
-    vec3 col = mix(deepWater, crestColor, smoothstep(-0.6, 0.85, ripple));
+    vec3 deepOcean = vec3(0.01, 0.025, 0.058);
+    vec3 crestTeal = vec3(0.06, 0.145, 0.265);
+    vec3 col = mix(deepOcean, crestTeal, smoothstep(-0.6, 0.85, ripple));
 
-    // Vertical reflection columns from the floating Downtown Dallas skyline above
-    float centerBand = exp(-pow(vWorldPos.x * 0.011, 2.0)) * exp(-pow((vWorldPos.z + 8.0) * 0.014, 2.0));
+    // White-cyan seafoam & bioluminescent shockwave ring from asteroid splashdown
+    float dist = length(vWorldPos.xz - uImpactCenter);
+    float shockRadius = uShockProgress * 240.0;
+    float ringBand = exp(-pow((dist - shockRadius) * 0.09, 2.0));
+    float ringDecay = (1.0 - uShockProgress) * smoothstep(0.0, 0.05, uShockProgress);
+    float foamNoise = smoothstep(0.15, 0.85, ripple);
+    vec3 splashFoam = mix(vec3(0.32, 0.82, 1.0), vec3(1.0, 0.96, 0.88), foamNoise);
+    col += splashFoam * ringBand * ringDecay * 1.65;
+
+    // Hot molten crater glow right at splashdown center fading into cool cyan
+    float coreGlow = exp(-dist * 0.042) * (1.0 - smoothstep(0.0, 0.65, uShockProgress)) * smoothstep(0.0, 0.04, uShockProgress);
+    col += vec3(1.0, 0.68, 0.28) * coreGlow * 2.2;
+
+    // Floating Downtown Dallas skyline reflections shimmering below the island
+    float centerBand = exp(-pow(vWorldPos.x * 0.011, 2.0)) * exp(-pow((vWorldPos.z + 10.0) * 0.014, 2.0));
     float citySparkle = smoothstep(0.42, 0.92, sin(vWorldPos.x * 1.9 + ripple * 4.2) * cos(vWorldPos.z * 0.75 - uTime * 1.6));
     vec3 cityReflect = mix(vec3(1.0, 0.74, 0.36), vec3(0.35, 0.96, 0.78), 0.5 + 0.5 * sin(vWorldPos.x * 0.09));
-    col += cityReflect * centerBand * citySparkle * 0.52;
+    col += cityReflect * centerBand * citySparkle * 0.52 * uCityReveal;
 
-    // Dynamic firework burst reflection shimmering on the river
-    float pyroGlint = smoothstep(0.25, 0.95, ripple) * centerBand;
-    col += uFlashColor * uFireworkFlash * pyroGlint * 0.55;
+    // New Year fireworks reflection glints on the ocean waves
+    float pyroGlint = smoothstep(0.22, 0.95, ripple);
+    col += uFlashColor * uFireworkFlash * pyroGlint * 0.42;
 
-    // Distance horizon fade into midnight sky
-    float distFade = 1.0 - smoothstep(140.0, 390.0, length(vWorldPos.xz));
+    float distFade = 1.0 - smoothstep(160.0, 420.0, length(vWorldPos.xz));
     gl_FragColor = vec4(col * distFade, 1.0);
   }
 `;
@@ -303,7 +329,7 @@ const FIREWORK_FRAGMENT_SHADER = /* glsl */ `
     vec3 col = mix(vColor, vec3(1.0, 0.98, 0.92), core * 0.88);
     float alpha = (halo * 0.92 + core * 0.65) * vAlpha;
 
-    gl_FragColor = vec4(col * 1.5, alpha);
+    gl_FragColor = vec4(col * 1.55, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
@@ -340,16 +366,16 @@ export function createScene01Renderer(canvas) {
 
     scene = new THREE.Scene();
     scene.background = new THREE.Color(0x02050d);
-    scene.fog = new THREE.FogExp2(0x030814, 0.0022);
+    scene.fog = new THREE.FogExp2(0x030814, 0.0021);
 
-    camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 1100);
-    camera.position.set(0, 62, 185);
-    camera.lookAt(0, 28, -10);
+    camera = new THREE.PerspectiveCamera(44, width / height, 0.5, 1100);
+    camera.position.set(-22, 86, 175);
+    camera.lookAt(0, 42, -10);
 
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
 
-    bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.85, 0.55, 0.74);
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.92, 0.58, 0.72);
     composer.addPass(bloomPass);
 
     webglReady = true;
@@ -357,13 +383,24 @@ export function createScene01Renderer(canvas) {
     webglReady = false;
   }
 
-  let riverMat = null;
+  let oceanMat = null;
   let shadowDiscMesh = null;
   let underglowLight = null;
   let burstLight = null;
+  let asteroidLight = null;
   let reunionSphere = null;
   let reunionRing = null;
-  let backdropMesh = null;
+
+  // Asteroid & Ocean Splashdown System
+  const asteroidGroup = new THREE.Group();
+  const asteroidTrail = [];
+  let splashDroplets = null;
+  let splashVelocities = null;
+  let splashCrownMesh = null;
+  let splashActive = false;
+  let splashElapsed = 0;
+  let impactTriggered = false;
+  let openingSalvoFired = false;
 
   const floatingDallasIsland = new THREE.Group();
   const planeRig = new THREE.Group();
@@ -374,9 +411,13 @@ export function createScene01Renderer(canvas) {
 
   const activeShaderFireworks = [];
   const risingShells = [];
-  let nextShellMs = 240;
+  let nextShellMs = 300;
   let flashIntensity = 0;
   const flashColor = new THREE.Color(0xffbe6b);
+
+  const IMPACT_TIME_SEC = 1.55; // Asteroid hits ocean at 1.55s
+  const IMPACT_POS = new THREE.Vector3(0, 0, -10);
+  const ASTEROID_START = new THREE.Vector3(-125, 168, -68);
 
   if (webglReady && scene) {
     // 1. Deep Midnight Sky Dome
@@ -412,7 +453,7 @@ export function createScene01Renderer(canvas) {
     });
     scene.add(new THREE.Mesh(skyGeo, skyMat));
 
-    // Subtle distant photographic Dallas horizon haze plane far behind the 3D floating island
+    // Distant photographic Dallas horizon haze plane
     const backdropMat = new THREE.MeshBasicMaterial({
       color: 0xffffff,
       transparent: true,
@@ -420,23 +461,23 @@ export function createScene01Renderer(canvas) {
       depthWrite: false,
       blending: THREE.AdditiveBlending
     });
-    backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(460, 180), backdropMat);
+    const backdropMesh = new THREE.Mesh(new THREE.PlaneGeometry(460, 180), backdropMat);
     backdropMesh.position.set(0, 62, -210);
     scene.add(backdropMesh);
 
     loadTextureWithFallback(DALLAS_MEDIA_SOURCES.skylineBackdrop, (tex) => {
       backdropMat.map = tex;
-      backdropMat.opacity = 0.16;
+      backdropMat.opacity = 0.15;
       backdropMat.needsUpdate = true;
     });
 
     // Starfield
-    const starCount = 580;
+    const starCount = 640;
     const starPos = new Float32Array(starCount * 3);
     for (let i = 0; i < starCount; i++) {
       const r = 340 + rand() * 190;
       const theta = rand() * Math.PI * 2;
-      const phi = rand() * Math.PI * 0.42;
+      const phi = rand() * Math.PI * 0.44;
       starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
       starPos[i * 3 + 1] = r * Math.cos(phi) + 25;
       starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 80;
@@ -446,7 +487,7 @@ export function createScene01Renderer(canvas) {
     scene.add(
       new THREE.Points(
         starGeo,
-        new THREE.PointsMaterial({ color: 0xe6f0ff, size: 1.45, transparent: true, opacity: 0.78 })
+        new THREE.PointsMaterial({ color: 0xe6f0ff, size: 1.5, transparent: true, opacity: 0.82 })
       )
     );
 
@@ -457,48 +498,153 @@ export function createScene01Renderer(canvas) {
     keyLight.position.set(-110, 120, 95);
     scene.add(keyLight);
 
-    underglowLight = new THREE.PointLight(0x52c8ff, 3.2, 160, 1.4);
-    underglowLight.position.set(0, 4, -8);
+    asteroidLight = new THREE.PointLight(0xff8c38, 8.5, 260, 1.3);
+    asteroidLight.position.copy(ASTEROID_START);
+    scene.add(asteroidLight);
+
+    underglowLight = new THREE.PointLight(0x52c8ff, 0, 160, 1.4);
+    underglowLight.position.set(0, 4, -10);
     scene.add(underglowLight);
 
     burstLight = new THREE.PointLight(0xffbe6b, 0, 320, 1.3);
     burstLight.position.set(0, 95, -10);
     scene.add(burstLight);
 
-    // 2. Animated Trinity River Water Plane (y = 0) + Floating Island Shadow Cast Below
-    riverMat = new THREE.ShaderMaterial({
+    // 2. Subdivided Ocean / Trinity River Water Surface with Physical Impact Wave Displacement
+    oceanMat = new THREE.ShaderMaterial({
       uniforms: {
         uTime: { value: 0 },
+        uShockProgress: { value: 0 },
+        uImpactCenter: { value: new THREE.Vector2(IMPACT_POS.x, IMPACT_POS.z) },
         uFireworkFlash: { value: 0 },
-        uFlashColor: { value: flashColor }
+        uFlashColor: { value: flashColor },
+        uCityReveal: { value: 0 }
       },
-      vertexShader: RIVER_VERTEX_SHADER,
-      fragmentShader: RIVER_FRAGMENT_SHADER
+      vertexShader: OCEAN_VERTEX_SHADER,
+      fragmentShader: OCEAN_FRAGMENT_SHADER
     });
-    const riverMesh = new THREE.Mesh(new THREE.PlaneGeometry(820, 820, 1, 1), riverMat);
-    riverMesh.rotation.x = -Math.PI / 2;
-    riverMesh.position.y = 0;
-    scene.add(riverMesh);
+    const oceanGeo = new THREE.PlaneGeometry(760, 760, 140, 140);
+    oceanGeo.rotateX(-Math.PI / 2);
+    const oceanMesh = new THREE.Mesh(oceanGeo, oceanMat);
+    scene.add(oceanMesh);
 
-    // Soft dark shadow directly beneath the levitating Downtown Dallas island on the river surface
+    // Soft dark shadow directly beneath the levitating Downtown Dallas island
     const shadowTex = createIslandShadowTexture();
     shadowDiscMesh = new THREE.Mesh(
       new THREE.PlaneGeometry(210, 130),
       new THREE.MeshBasicMaterial({
         map: shadowTex,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0,
         depthWrite: false
       })
     );
     shadowDiscMesh.rotation.x = -Math.PI / 2;
-    shadowDiscMesh.position.set(0, 0.18, -10);
+    shadowDiscMesh.position.set(0, 0.25, -10);
     scene.add(shadowDiscMesh);
 
-    // 3. 3D Floating Downtown Dallas Architectural Island (levitating between river shadow and fireworks)
-    floatingDallasIsland.position.set(0, 15, -10);
+    // 3. Blazing 3D Asteroid & Atmospheric Plasma Trail
+    const rockGeo = new THREE.IcosahedronGeometry(3.4, 2);
+    const rockPos = rockGeo.attributes.position;
+    for (let i = 0; i < rockPos.count; i++) {
+      const n = 0.8 + 0.35 * Math.sin(i * 12.7 + 1.3);
+      rockPos.setXYZ(i, rockPos.getX(i) * n, rockPos.getY(i) * n, rockPos.getZ(i) * n);
+    }
+    rockGeo.computeVertexNormals();
 
-    // Sculpted layered urban plinth / floating rock-and-steel base slab
+    const asteroidCore = new THREE.Mesh(
+      rockGeo,
+      new THREE.MeshStandardMaterial({
+        color: 0x3b1f14,
+        emissive: 0xff6b1a,
+        emissiveIntensity: 2.8,
+        roughness: 0.4
+      })
+    );
+    asteroidGroup.add(asteroidCore);
+
+    const plasmaHalo = new THREE.Mesh(
+      new THREE.SphereGeometry(5.8, 20, 20),
+      new THREE.MeshBasicMaterial({
+        color: 0xffb85c,
+        transparent: true,
+        opacity: 0.45,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    asteroidGroup.add(plasmaHalo);
+    asteroidGroup.position.copy(ASTEROID_START);
+    scene.add(asteroidGroup);
+
+    // Blazing trail embers behind the asteroid
+    for (let i = 0; i < 42; i++) {
+      const ember = new THREE.Mesh(
+        new THREE.SphereGeometry(0.65 + (1 - i / 42) * 1.9, 8, 8),
+        new THREE.MeshBasicMaterial({
+          color: i < 14 ? 0xfff3d1 : i < 28 ? 0xff9a3c : 0xe84855,
+          transparent: true,
+          opacity: (1 - i / 42) * 0.72,
+          blending: THREE.AdditiveBlending,
+          depthWrite: false
+        })
+      );
+      ember.visible = false;
+      scene.add(ember);
+      asteroidTrail.push(ember);
+    }
+
+    // 4. 3D Ocean Impact Crown Splash & 900 Water Droplets
+    const crownGeo = new THREE.CylinderGeometry(16, 5, 22, 32, 1, true);
+    crownGeo.translate(0, 11, 0);
+    splashCrownMesh = new THREE.Mesh(
+      crownGeo,
+      new THREE.MeshBasicMaterial({
+        color: 0xb8eeff,
+        transparent: true,
+        opacity: 0,
+        side: THREE.DoubleSide,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    splashCrownMesh.position.copy(IMPACT_POS);
+    scene.add(splashCrownMesh);
+
+    const dropCount = 900;
+    const dropPositions = new Float32Array(dropCount * 3);
+    splashVelocities = new Float32Array(dropCount * 3);
+    for (let i = 0; i < dropCount; i++) {
+      dropPositions[i * 3] = IMPACT_POS.x;
+      dropPositions[i * 3 + 1] = -20;
+      dropPositions[i * 3 + 2] = IMPACT_POS.z;
+
+      const angle = rand() * Math.PI * 2;
+      const speed = 10 + rand() * 44;
+      const upSpeed = 28 + rand() * 58;
+      splashVelocities[i * 3] = Math.cos(angle) * speed;
+      splashVelocities[i * 3 + 1] = upSpeed;
+      splashVelocities[i * 3 + 2] = Math.sin(angle) * speed;
+    }
+    const dropGeo = new THREE.BufferGeometry();
+    dropGeo.setAttribute('position', new THREE.BufferAttribute(dropPositions, 3));
+    splashDroplets = new THREE.Points(
+      dropGeo,
+      new THREE.PointsMaterial({
+        color: 0xd8f5ff,
+        size: 1.85,
+        transparent: true,
+        opacity: 0,
+        blending: THREE.AdditiveBlending,
+        depthWrite: false
+      })
+    );
+    scene.add(splashDroplets);
+
+    // 5. 3D Floating Downtown Dallas Architectural Island (rises out of the splash!)
+    floatingDallasIsland.position.set(0, -45, -10);
+    floatingDallasIsland.scale.setScalar(0.01);
+
     const plinthUpper = new THREE.Mesh(
       new THREE.CylinderGeometry(86, 76, 4.5, 8),
       new THREE.MeshStandardMaterial({
@@ -528,14 +674,13 @@ export function createScene01Renderer(canvas) {
     plinthUnderside.position.y = -9.4;
     floatingDallasIsland.add(plinthUnderside);
 
-    // Glowing cyan/amber anti-gravity perimeter trim ring around the floating island
     const rimRing = new THREE.Mesh(
       new THREE.RingGeometry(83, 85.2, 8),
       new THREE.MeshBasicMaterial({
         color: 0x6ce0ff,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.65
+        opacity: 0.68
       })
     );
     rimRing.rotation.x = -Math.PI / 2;
@@ -544,7 +689,6 @@ export function createScene01Renderer(canvas) {
     rimRing.position.y = 0.1;
     floatingDallasIsland.add(rimRing);
 
-    // Hero Dallas Skyscrapers on the Floating Island
     const landmarks = [
       { x: -64, z: -14, w: 12, d: 12, h: 34, tint: '#ffd696', style: 'flat' },
       { x: -48, z: -6, w: 14, d: 13, h: 48, tint: '#a4d6ff', style: 'fountain' },
@@ -570,7 +714,6 @@ export function createScene01Renderer(canvas) {
       floatingDallasIsland.add(tower);
 
       if (b.style === 'bofa') {
-        // Bank of America Plaza iconic green argon outline
         const crown = new THREE.Mesh(
           new THREE.BoxGeometry(b.w * 1.05, 3.6, b.d * 1.05),
           new THREE.MeshBasicMaterial({ color: 0x52ffbe })
@@ -608,7 +751,6 @@ export function createScene01Renderer(canvas) {
       }
     });
 
-    // Surrounding downtown mid-rise blocks on the floating island
     const blockTex = createPhotorealFacadeTexture(7721, '#ffd088');
     const blockMat = new THREE.MeshStandardMaterial({
       map: blockTex,
@@ -624,7 +766,7 @@ export function createScene01Renderer(canvas) {
       const dist = 14 + rand() * 56;
       const bx = Math.cos(angle) * dist * 1.15;
       const bz = Math.sin(angle) * dist * 0.65;
-      if (Math.abs(bx) < 12 && Math.abs(bz - 8) < 12) continue; // Keep Reunion Tower foreground open
+      if (Math.abs(bx) < 12 && Math.abs(bz - 8) < 12) continue;
 
       const bw = 5.5 + rand() * 6.5;
       const bd = 5.5 + rand() * 6.5;
@@ -634,7 +776,7 @@ export function createScene01Renderer(canvas) {
       floatingDallasIsland.add(block);
     }
 
-    // Reunion Tower ("The Ball") on the front-center of the floating Dallas island
+    // Reunion Tower on front-center of floating Dallas island
     const reunionGroup = new THREE.Group();
     reunionGroup.position.set(0, 0, 8);
 
@@ -679,7 +821,7 @@ export function createScene01Renderer(canvas) {
     floatingDallasIsland.add(reunionGroup);
     scene.add(floatingDallasIsland);
 
-    // 4. 3D Airplane Towing Illuminated "HAPPY NEW YEAR 2026" Banner Above the Skyline
+    // 6. 3D Airplane Towing Illuminated "★ HAPPY NEW YEAR 2026 ★" Banner
     const fuselageMat = new THREE.MeshStandardMaterial({
       color: 0xf4f7ff,
       emissive: 0x243454,
@@ -733,7 +875,6 @@ export function createScene01Renderer(canvas) {
 
     planeRig.add(airplaneGroup);
 
-    // Tow cable connecting tail of airplane to the banner bridle
     const cableGeo = new THREE.BufferGeometry().setFromPoints([
       new THREE.Vector3(-3.8, 0.1, 0),
       new THREE.Vector3(-8.5, 0.8, 0),
@@ -746,7 +887,6 @@ export function createScene01Renderer(canvas) {
     );
     planeRig.add(cableLine);
 
-    // Waving 3D Banner Mesh ("★ HAPPY NEW YEAR 2026 ★")
     const bannerTex = createNewYearBannerTexture();
     const bannerGeo = new THREE.PlaneGeometry(34, 5.6, 36, 4);
     bannerPositionsOrig = Float32Array.from(bannerGeo.attributes.position.array);
@@ -760,7 +900,8 @@ export function createScene01Renderer(canvas) {
     bannerMesh.position.set(-25.5, 0, 0);
     planeRig.add(bannerMesh);
 
-    planeRig.position.set(-140, 86, 18);
+    planeRig.position.set(-140, 88, 22);
+    planeRig.visible = false;
     scene.add(planeRig);
   }
 
@@ -809,7 +950,7 @@ export function createScene01Renderer(canvas) {
       vertexShader: FIREWORK_VERTEX_SHADER,
       fragmentShader: FIREWORK_FRAGMENT_SHADER,
       uniforms: {
-        uSize: { value: 520 },
+        uSize: { value: 540 },
         uPixelRatio: { value: dpr },
         uProgress: { value: 0 }
       },
@@ -827,7 +968,7 @@ export function createScene01Renderer(canvas) {
       geometry,
       material,
       life: 0,
-      duration: 2.7 + rand() * 0.8
+      duration: 2.8 + rand() * 0.8
     });
 
     flashIntensity = 1.0;
@@ -835,19 +976,19 @@ export function createScene01Renderer(canvas) {
     if (burstLight) {
       burstLight.position.set(origin.x, origin.y, origin.z + 18);
       burstLight.color.setHex(palette[0]);
-      burstLight.intensity = 5.2;
+      burstLight.intensity = 5.5;
     }
   }
 
   function launchRisingShell() {
     if (!webglReady || !scene || prefersReducedMotion) return;
 
-    const startX = (rand() - 0.5) * 145;
+    const startX = (rand() - 0.5) * 155;
     const startY = 38;
-    const startZ = -18 + (rand() - 0.5) * 24;
+    const startZ = -22 + (rand() - 0.5) * 26;
 
     const targetX = startX + (rand() - 0.5) * 28;
-    const targetY = 98 + rand() * 26;
+    const targetY = 98 + rand() * 28;
     const targetZ = startZ - 8;
 
     const palette = fireworkColorSets[Math.floor(rand() * fireworkColorSets.length)];
@@ -866,9 +1007,64 @@ export function createScene01Renderer(canvas) {
       t: 0,
       speed: 1.45 + rand() * 0.45,
       palette,
-      radius: 22 + rand() * 12,
-      count: 400
+      radius: 23 + rand() * 12,
+      count: 420
     });
+  }
+
+  function triggerOceanImpact() {
+    impactTriggered = true;
+    splashActive = true;
+    splashElapsed = 0;
+
+    asteroidGroup.visible = false;
+    for (const ember of asteroidTrail) {
+      ember.visible = false;
+    }
+    if (asteroidLight) {
+      asteroidLight.position.copy(IMPACT_POS);
+      asteroidLight.color.setHex(0x88e4ff);
+      asteroidLight.intensity = 16;
+    }
+
+    // Reset splash droplet positions to impact point
+    if (splashDroplets) {
+      const posArr = splashDroplets.geometry.attributes.position.array;
+      for (let i = 0; i < posArr.length; i += 3) {
+        posArr[i] = IMPACT_POS.x + (rand() - 0.5) * 8;
+        posArr[i + 1] = 0.5;
+        posArr[i + 2] = IMPACT_POS.z + (rand() - 0.5) * 8;
+      }
+      splashDroplets.geometry.attributes.position.needsUpdate = true;
+      splashDroplets.material.opacity = 0.95;
+    }
+
+    // Fire grand New Year fireworks salvo across the background sky on impact!
+    if (!openingSalvoFired) {
+      openingSalvoFired = true;
+      detonateShaderFirework(new THREE.Vector3(-56, 108, -42), 28, 480, fireworkColorSets[0]);
+      detonateShaderFirework(new THREE.Vector3(54, 114, -46), 30, 480, fireworkColorSets[1]);
+      detonateShaderFirework(new THREE.Vector3(0, 124, -52), 34, 540, fireworkColorSets[2]);
+    }
+  }
+
+  function resetIntro() {
+    impactTriggered = false;
+    splashActive = false;
+    splashElapsed = 0;
+    openingSalvoFired = false;
+    asteroidGroup.visible = true;
+    asteroidGroup.position.copy(ASTEROID_START);
+    if (asteroidLight) {
+      asteroidLight.color.setHex(0xff8c38);
+      asteroidLight.intensity = 8.5;
+    }
+    if (splashCrownMesh) splashCrownMesh.material.opacity = 0;
+    if (splashDroplets) splashDroplets.material.opacity = 0;
+    if (oceanMat) oceanMat.uniforms.uShockProgress.value = 0;
+    floatingDallasIsland.position.set(0, -45, -10);
+    floatingDallasIsland.scale.setScalar(0.01);
+    planeRig.visible = false;
   }
 
   function resize() {
@@ -895,40 +1091,123 @@ export function createScene01Renderer(canvas) {
     }
   }
 
-  function render(timeMs, progress) {
+  function render(timeMs, scrollProgress, introTimeSec) {
     if (!webglReady) return;
 
     const dt = lastTimeMs ? Math.min(0.05, Math.max(0.001, (timeMs - lastTimeMs) / 1000)) : 1 / 60;
     const timeSec = timeMs * 0.001;
 
-    // Gentle levitation bob of the 3D Downtown Dallas island above its river shadow
-    const hoverBob = prefersReducedMotion ? 0 : Math.sin(timeSec * 1.15) * 1.65;
-    floatingDallasIsland.position.y = 15.5 + hoverBob;
-    floatingDallasIsland.rotation.y = lerp(-0.18, 0.24, smoothstep(0.22, 1.0, progress)) +
-      (prefersReducedMotion ? 0 : Math.sin(timeSec * 0.35) * 0.04);
+    // 1. Asteroid Descent (0.0s -> 1.55s)
+    if (!prefersReducedMotion && introTimeSec < IMPACT_TIME_SEC && !impactTriggered) {
+      const fallT = clamp01(introTimeSec / IMPACT_TIME_SEC);
+      const accelT = fallT * fallT * (0.4 + 0.6 * fallT); // Accelerating gravity pull
+      asteroidGroup.position.lerpVectors(ASTEROID_START, IMPACT_POS, accelT);
+      asteroidGroup.rotation.x += dt * 5.2;
+      asteroidGroup.rotation.y += dt * 3.8;
+
+      if (asteroidLight) {
+        asteroidLight.position.copy(asteroidGroup.position);
+      }
+
+      // Position blazing plasma trail behind asteroid
+      for (let i = 0; i < asteroidTrail.length; i++) {
+        const lag = Math.max(0, accelT - (i + 1) * 0.009);
+        const ember = asteroidTrail[i];
+        ember.visible = lag > 0;
+        ember.position.lerpVectors(ASTEROID_START, IMPACT_POS, lag);
+        ember.position.x += Math.sin(timeSec * 24 + i) * 0.65;
+        ember.position.y += Math.cos(timeSec * 22 + i * 1.3) * 0.65;
+      }
+    } else if (!impactTriggered) {
+      triggerOceanImpact();
+    }
+
+    // 2. Ocean Splashdown Physics, Crown Wave & Shockwave Ring
+    let shockNorm = 0;
+    let impactScreenFlash = 0;
+    if (splashActive) {
+      splashElapsed += dt;
+      shockNorm = clamp01(splashElapsed / 3.2);
+      impactScreenFlash = Math.exp(-splashElapsed * 4.8) * 0.85;
+
+      if (oceanMat) {
+        oceanMat.uniforms.uShockProgress.value = shockNorm;
+      }
+
+      if (asteroidLight && asteroidLight.intensity > 0.05) {
+        asteroidLight.intensity = Math.max(0, asteroidLight.intensity - dt * 11.5);
+      }
+
+      // Expanding water crown ring
+      if (splashCrownMesh) {
+        const crownT = clamp01(splashElapsed / 1.15);
+        const crownScale = 0.6 + crownT * 3.8;
+        splashCrownMesh.scale.set(crownScale, 1.35 * Math.sin(crownT * Math.PI), crownScale);
+        splashCrownMesh.material.opacity = Math.sin(crownT * Math.PI) * 0.68;
+      }
+
+      // Ballistic water droplets arching up and splashing back into the ocean
+      if (splashDroplets && splashElapsed < 2.8) {
+        const posAttr = splashDroplets.geometry.attributes.position;
+        const arr = posAttr.array;
+        for (let i = 0; i < arr.length; i += 3) {
+          arr[i] += splashVelocities[i] * dt;
+          arr[i + 1] += splashVelocities[i + 1] * dt;
+          arr[i + 2] += splashVelocities[i + 2] * dt;
+          splashVelocities[i + 1] -= 56.0 * dt; // Gravity
+          if (arr[i + 1] < 0) arr[i + 1] = -20;
+        }
+        posAttr.needsUpdate = true;
+        splashDroplets.material.opacity = Math.max(0, 1 - splashElapsed / 2.4);
+      }
+    }
+
+    // 3. 3D Floating Downtown Dallas Island Rising Out of the Ocean Splash (1.65s -> 3.6s)
+    const cityRiseT = prefersReducedMotion
+      ? 1
+      : smoothstep(IMPACT_TIME_SEC + 0.1, IMPACT_TIME_SEC + 2.05, introTimeSec);
+    const hoverBob = prefersReducedMotion ? 0 : Math.sin(timeSec * 1.15) * 1.65 * cityRiseT;
+
+    floatingDallasIsland.position.y = lerp(-42, 16, cityRiseT) + hoverBob;
+    floatingDallasIsland.scale.setScalar(lerp(0.05, 1.0, cityRiseT));
+    floatingDallasIsland.rotation.y =
+      lerp(-0.45, -0.14, cityRiseT) +
+      lerp(0, 0.34, scrollProgress) +
+      (prefersReducedMotion ? 0 : Math.sin(timeSec * 0.35) * 0.04 * cityRiseT);
+
+    if (oceanMat) {
+      oceanMat.uniforms.uCityReveal.value = cityRiseT;
+      oceanMat.uniforms.uTime.value = timeSec;
+      oceanMat.uniforms.uFireworkFlash.value = flashIntensity;
+    }
 
     if (shadowDiscMesh) {
-      const shadowScale = 1.0 - hoverBob * 0.025;
+      const shadowScale = cityRiseT * (1.0 - hoverBob * 0.022);
       shadowDiscMesh.scale.set(shadowScale, shadowScale, 1);
-      shadowDiscMesh.material.opacity = 0.84 - hoverBob * 0.03;
+      shadowDiscMesh.material.opacity = cityRiseT * (0.86 - hoverBob * 0.03);
     }
 
     if (underglowLight) {
-      underglowLight.intensity = 3.1 + Math.sin(timeSec * 2.1) * 0.45;
+      underglowLight.intensity = cityRiseT * (3.2 + Math.sin(timeSec * 2.1) * 0.45);
     }
 
     if (reunionSphere && reunionRing) {
       if (!prefersReducedMotion) {
         reunionRing.rotation.x = Math.PI * 0.36 + Math.sin(timeSec * 1.1) * 0.25;
-        reunionRing.rotation.z = timeSec * 0.85 + progress * Math.PI * 1.4;
+        reunionRing.rotation.z = timeSec * 0.85 + scrollProgress * Math.PI * 1.4;
       }
       reunionSphere.material.emissiveIntensity = 1.55 + 0.25 * Math.sin(timeSec * 2.5);
     }
 
-    // Airplane towing "HAPPY NEW YEAR 2026" banner across the sky above Downtown Dallas
-    const flightCycle = prefersReducedMotion ? 0.52 : ((timeSec * 0.055) % 1);
-    const flightMix = lerp(flightCycle, clamp01(lerp(0.28, 0.72, smoothstep(0.25, 0.95, progress))), 0.35);
-    const planeX = lerp(-125, 138, flightMix);
+    // 4. Airplane Towing "★ HAPPY NEW YEAR 2026 ★" Banner (Enters as city locks into hover)
+    const planeReveal = prefersReducedMotion
+      ? 1
+      : smoothstep(IMPACT_TIME_SEC + 1.4, IMPACT_TIME_SEC + 2.6, introTimeSec);
+    planeRig.visible = planeReveal > 0.01;
+
+    const flightCycle = prefersReducedMotion ? 0.52 : ((Math.max(0, introTimeSec - 2.6) * 0.055) % 1);
+    const flightMix = lerp(flightCycle, clamp01(lerp(0.32, 0.76, scrollProgress)), 0.38);
+    const planeX = lerp(-128, 138, flightMix);
     const planeY = 86 + Math.sin(timeSec * 1.4) * 1.6;
     const planeZ = 22 + Math.cos(flightMix * Math.PI) * 14;
 
@@ -940,46 +1219,51 @@ export function createScene01Renderer(canvas) {
       propMesh.rotation.x += dt * 38.0;
     }
     if (beaconLightMesh) {
-      const blink = Math.sin(timeSec * 7.5) > 0.35;
-      beaconLightMesh.visible = blink;
+      beaconLightMesh.visible = Math.sin(timeSec * 7.5) > 0.35;
     }
 
-    // Cloth wave ripple along the towed "HAPPY NEW YEAR 2026" banner
     if (bannerMesh && bannerPositionsOrig && !prefersReducedMotion) {
       const posAttr = bannerMesh.geometry.attributes.position;
       const arr = posAttr.array;
       for (let i = 0; i < arr.length; i += 3) {
         const ox = bannerPositionsOrig[i];
-        const distFromTow = Math.max(0, 17 - ox); // 0 at leading edge (x=+17), 34 at trailing edge (x=-17)
-        const wave = Math.sin(distFromTow * 0.34 - timeSec * 6.2) * (0.14 + distFromTow * 0.022);
-        arr[i + 2] = wave;
+        const distFromTow = Math.max(0, 17 - ox);
+        arr[i + 2] = Math.sin(distFromTow * 0.34 - timeSec * 6.2) * (0.14 + distFromTow * 0.022);
       }
       posAttr.needsUpdate = true;
     }
 
-    // Camera choreography: sweeps from elevated perspective down to frame River + Floating Dallas + Banner + Fireworks
-    const heroGlide = smoothstep(0.18, 0.96, progress);
-    camera.position.set(
-      lerp(-28, 34, heroGlide),
-      lerp(82, 46, heroGlide),
-      lerp(195, 168, heroGlide)
-    );
-    camera.lookAt(0, lerp(34, 42, heroGlide), -6);
+    // 5. Dynamic Camera Choreography:
+    // Tracks the falling asteroid -> shakes on ocean splash -> sweeps back to frame Floating Dallas + Banner + Fireworks
+    const shakeMag = splashActive && !prefersReducedMotion ? Math.exp(-splashElapsed * 4.5) * 3.8 : 0;
+    const shakeX = Math.sin(timeSec * 64) * shakeMag;
+    const shakeY = Math.cos(timeSec * 58) * shakeMag;
 
+    const trackMix = prefersReducedMotion ? 1 : smoothstep(0.9, 2.7, introTimeSec);
+    const baseCamX = lerp(-38, -18, trackMix) + lerp(0, 48, scrollProgress);
+    const baseCamY = lerp(94, 52, trackMix) - lerp(0, 8, scrollProgress);
+    const baseCamZ = lerp(164, 182, trackMix) - lerp(0, 16, scrollProgress);
+
+    camera.position.set(baseCamX + shakeX, baseCamY + shakeY, baseCamZ);
+
+    const targetLook = new THREE.Vector3();
+    if (!impactTriggered && !prefersReducedMotion) {
+      targetLook.lerpVectors(asteroidGroup.position, new THREE.Vector3(0, 38, -8), 0.35);
+    } else {
+      targetLook.set(0, lerp(16, 40, cityRiseT), -8);
+    }
+    camera.lookAt(targetLook);
+
+    // 6. Continuous Background New Year Fireworks
     flashIntensity = Math.max(0, flashIntensity - dt * 1.9);
     if (burstLight && burstLight.intensity > 0.02) {
       burstLight.intensity = Math.max(0, burstLight.intensity - dt * 6.5);
     }
 
-    if (riverMat) {
-      riverMat.uniforms.uTime.value = timeSec;
-      riverMat.uniforms.uFireworkFlash.value = flashIntensity;
-    }
-
     if (!prefersReducedMotion) {
       if (timeMs >= nextShellMs && risingShells.length + activeShaderFireworks.length < 6) {
         launchRisingShell();
-        nextShellMs = timeMs + 680 + rand() * 440;
+        nextShellMs = timeMs + 640 + rand() * 420;
       }
 
       for (let i = risingShells.length - 1; i >= 0; i--) {
@@ -1020,11 +1304,12 @@ export function createScene01Renderer(canvas) {
     }
 
     lastTimeMs = timeMs;
+
+    return {
+      cityRiseT,
+      impactScreenFlash
+    };
   }
 
-  return { resize, render };
-}
-
-function clamp01(v) {
-  return Math.min(1, Math.max(0, v));
+  return { resize, render, resetIntro };
 }

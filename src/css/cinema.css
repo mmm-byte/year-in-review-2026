@@ -1,10 +1,12 @@
 :root {
   --bg-void: #02040a;
-  --ink-dim: rgba(244, 247, 255, 0.78);
+  --ink-dim: rgba(244, 247, 255, 0.82);
   --accent-amber: #ffbe6b;
   --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
   --scroll-p: 0;
-  --intro-reveal: 0;
+  --title-alpha: 0;
+  --title-scale: 1.06;
+  --impact-flash: 0;
 }
 
 *,
@@ -33,14 +35,16 @@ body.film-body {
   width: 100%;
 }
 
-/* 340vh cinema runway:
-   0.00 - 0.30 : Real New Year Fireworks curtain & forward camera push-through
-   0.30 - 1.00 : 3D Floating Downtown Dallas Island hovering above Trinity River shadow & reflections,
-                 crowned by GLSL fireworks and an airplane towing HAPPY NEW YEAR 2026 */
+/* 320vh cinema runway:
+   On page load (scroll = 0): A 5.2s real-time 3D opening sequence plays automatically:
+   1. Blazing meteor streaks across the midnight sky above the Trinity Ocean
+   2. Slams into the water with a 3D crown splash, shockwave ring, camera shake & New Year fireworks
+   3. From the splash, the 3D Downtown Dallas island rises & levitates into view as the plane flies by
+   Scrolling continues smoothly through the floating skyline, river reflections, and fireworks. */
 .scene-track {
   position: relative;
   width: 100%;
-  height: 340vh;
+  height: 320vh;
 }
 
 .scene-stage {
@@ -52,89 +56,6 @@ body.film-body {
   background: #02040a;
 }
 
-/* Act I Opening Plate: Real Fireworks Photograph + Optional MP4 + 2026 Title */
-.opening-fireworks-plate {
-  position: absolute;
-  inset: 0;
-  z-index: 3;
-  display: grid;
-  place-items: center;
-  pointer-events: none;
-  opacity: calc(1 - var(--intro-reveal));
-  transform: scale(calc(1 + var(--intro-reveal) * 0.48));
-  filter: blur(calc(var(--intro-reveal) * 16px));
-  will-change: transform, opacity, filter;
-}
-
-.opening-photo {
-  position: absolute;
-  inset: -4%;
-  width: 108%;
-  height: 108%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.8s ease;
-  filter: contrast(1.18) saturate(1.22) brightness(0.92);
-  animation: openingBreathingZoom 14s ease-in-out infinite alternate;
-}
-
-.opening-photo.is-ready {
-  opacity: 0.94;
-}
-
-.opening-video {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  opacity: 0;
-  transition: opacity 0.6s ease;
-  filter: contrast(1.14) saturate(1.16);
-}
-
-.opening-video.is-ready {
-  opacity: 0.96;
-}
-
-.opening-pyro-glow {
-  position: absolute;
-  inset: 0;
-  background:
-    radial-gradient(circle at 50% 44%, rgba(255, 198, 118, 0.22), rgba(232, 92, 128, 0.1) 42%, transparent 74%),
-    linear-gradient(180deg, rgba(2, 4, 10, 0.42) 0%, rgba(2, 4, 10, 0.12) 45%, rgba(2, 4, 10, 0.72) 100%);
-}
-
-.opening-countdown-stamp {
-  position: relative;
-  z-index: 2;
-  text-align: center;
-  transform: translateY(calc(var(--intro-reveal) * -5vh));
-}
-
-.stamp-kicker {
-  display: block;
-  font-size: clamp(0.7rem, 1.05vw, 0.88rem);
-  letter-spacing: 0.52em;
-  color: rgba(255, 228, 182, 0.92);
-  margin-bottom: 0.65rem;
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.92);
-}
-
-.stamp-year {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: clamp(4.4rem, 13.5vw, 11rem);
-  font-weight: 800;
-  letter-spacing: 0.14em;
-  line-height: 0.95;
-  color: #fff9ee;
-  text-shadow:
-    0 0 42px rgba(255, 184, 92, 0.65),
-    0 14px 48px rgba(0, 0, 0, 0.95);
-}
-
-/* Full-Viewport 3D WebGL Canvas */
 .scene-webgl {
   position: absolute;
   inset: 0;
@@ -144,20 +65,74 @@ body.film-body {
   height: 100%;
 }
 
-.motion-atmosphere-plate {
+/* Cinema Title Overlay (appears right as the splash crowns & fireworks ignite, fades on scroll) */
+.opening-title-overlay {
   position: absolute;
   inset: 0;
   z-index: 4;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  pointer-events: none;
+  opacity: var(--title-alpha);
+  transform: scale(var(--title-scale));
+  will-change: opacity, transform;
+}
+
+.stamp-kicker {
+  display: block;
+  text-align: center;
+  font-size: clamp(0.68rem, 1vw, 0.85rem);
+  letter-spacing: 0.54em;
+  color: rgba(255, 228, 182, 0.92);
+  margin-bottom: 0.55rem;
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.95);
+}
+
+.stamp-year {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  font-size: clamp(4rem, 11.5vw, 9.5rem);
+  font-weight: 800;
+  letter-spacing: 0.16em;
+  line-height: 0.94;
+  color: #fff9ee;
+  text-shadow:
+    0 0 38px rgba(255, 184, 92, 0.65),
+    0 12px 46px rgba(0, 0, 0, 0.95);
+}
+
+/* Brief incandescent flash when the asteroid hits the ocean */
+.impact-flash-plate {
+  position: absolute;
+  inset: 0;
+  z-index: 5;
+  pointer-events: none;
+  opacity: var(--impact-flash);
+  background: radial-gradient(
+    circle at 50% 62%,
+    rgba(255, 248, 232, 0.95) 0%,
+    rgba(130, 224, 255, 0.45) 36%,
+    rgba(255, 168, 76, 0.15) 68%,
+    transparent 100%
+  );
+  mix-blend-mode: screen;
+}
+
+.motion-atmosphere-plate {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 75% 42% at 50% 72%, rgba(255, 152, 82, 0.12), transparent 72%),
+    radial-gradient(ellipse 75% 42% at 50% 72%, rgba(255, 152, 82, 0.1), transparent 72%),
     linear-gradient(180deg, rgba(2, 4, 10, 0.34) 0%, transparent 20%, transparent 76%, rgba(2, 4, 10, 0.72) 100%);
 }
 
 .film-grain {
   position: absolute;
   inset: 0;
-  z-index: 5;
+  z-index: 7;
   pointer-events: none;
   opacity: 0.045;
   background-image: radial-gradient(rgba(255, 255, 255, 0.45) 0.6px, transparent 0.6px);
@@ -168,7 +143,7 @@ body.film-body {
 .film-vignette {
   position: absolute;
   inset: 0;
-  z-index: 6;
+  z-index: 8;
   pointer-events: none;
   background: radial-gradient(
     ellipse at 52% 48%,
@@ -183,7 +158,7 @@ body.film-body {
   left: 0;
   right: 0;
   height: 4.2vh;
-  z-index: 7;
+  z-index: 9;
   background: #02040a;
   pointer-events: none;
 }
@@ -224,6 +199,30 @@ body.film-body {
   opacity: 0.85;
 }
 
+.replay-intro-btn {
+  position: fixed;
+  top: calc(4.2vh + 0.75rem);
+  right: 1.5rem;
+  z-index: 22;
+  padding: 0.4rem 0.75rem;
+  border: 1px solid rgba(255, 210, 140, 0.28);
+  border-radius: 999px;
+  background: rgba(4, 9, 20, 0.65);
+  backdrop-filter: blur(8px);
+  color: rgba(255, 232, 194, 0.86);
+  font-family: inherit;
+  font-size: 0.66rem;
+  letter-spacing: 0.2em;
+  cursor: pointer;
+  transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+}
+
+.replay-intro-btn:hover {
+  border-color: rgba(255, 210, 140, 0.75);
+  color: #ffffff;
+  transform: translateY(-1px);
+}
+
 .scroll-cue {
   position: fixed;
   right: 1.5rem;
@@ -231,9 +230,10 @@ body.film-body {
   z-index: 20;
   height: 3.25rem;
   width: 1px;
-  background: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.18);
   overflow: hidden;
   pointer-events: none;
+  transition: opacity 0.4s ease;
 }
 
 .scroll-line {
@@ -242,15 +242,6 @@ body.film-body {
   height: 1.1rem;
   background: linear-gradient(to bottom, transparent, var(--accent-amber));
   animation: cueDrop 2.4s var(--ease-cinema) infinite;
-}
-
-@keyframes openingBreathingZoom {
-  0% {
-    transform: scale(1.02) translate3d(-0.6%, 0, 0);
-  }
-  100% {
-    transform: scale(1.1) translate3d(0.6%, -0.8%, 0);
-  }
 }
 
 @keyframes cueDrop {
@@ -268,11 +259,7 @@ body.film-body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .opening-fireworks-plate,
-  .opening-photo,
   .scroll-line {
     animation: none;
-    transform: none;
-    filter: none;
   }
 }

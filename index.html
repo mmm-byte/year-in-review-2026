@@ -16,40 +16,22 @@
 </head>
 <body class="film-body">
   <main id="film-story" class="film-story" aria-label="2026 Film Story">
-    <!-- Scene 01: Real Fireworks Curtain -> 3D Floating Downtown Dallas Island Over Trinity River Reflections + Airplane towing HAPPY NEW YEAR 2026 -->
-    <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: New Year Midnight Over Downtown Dallas">
+    <!-- Scene 01: Live Auto-Playing 3D Asteroid Ocean Impact Film Sequence -> Scrollable 3D Floating Downtown Dallas + Tow-Plane Banner -->
+    <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: Midnight Impact Over Downtown Dallas">
       <div class="scene-stage">
-        <!-- Act I Opening Plate: Real New Year Fireworks Photography + Video Layer + 2026 Title -->
-        <div class="opening-fireworks-plate" aria-hidden="true">
-          <img
-            id="opening-fireworks-photo"
-            class="opening-photo"
-            alt=""
-            decoding="async"
-            fetchpriority="high"
-          />
-          <video
-            id="opening-fireworks-video"
-            class="opening-video"
-            autoplay
-            muted
-            loop
-            playsinline
-            preload="auto"
-          >
-            <source src="assets/new-year-fireworks.mp4" type="video/mp4" />
-          </video>
-          <div class="opening-pyro-glow"></div>
-          <div class="opening-countdown-stamp">
-            <span class="stamp-kicker">MIDNIGHT · DALLAS</span>
-            <h1 class="stamp-year">2026</h1>
-          </div>
-        </div>
-
-        <!-- Act II / III: Hybrid 3D Floating Downtown Dallas Architectural Island + Trinity River Water & Shadows + Tow-Plane Banner + GLSL Pyro -->
+        <!-- Full-Viewport Real-Time 3D Cinema Stage (Starts Immediately on Page Open) -->
         <canvas id="scene-01-webgl" class="scene-canvas scene-webgl" aria-hidden="true"></canvas>
 
-        <!-- Atmospheric night grade, lens bloom & cinema framing -->
+        <!-- Minimal Cinema Title Overlay (Fades in at the Apex of the Splash Reveal) -->
+        <div id="opening-title-overlay" class="opening-title-overlay" aria-hidden="true">
+          <span class="stamp-kicker">MIDNIGHT · DALLAS</span>
+          <h1 class="stamp-year">2026</h1>
+        </div>
+
+        <!-- Optical Screen Flash on Ocean Impact -->
+        <div id="impact-flash-plate" class="impact-flash-plate" aria-hidden="true"></div>
+
+        <!-- Atmospheric Film Finish -->
         <div class="motion-atmosphere-plate" aria-hidden="true"></div>
         <div class="film-grain" aria-hidden="true"></div>
         <div class="film-vignette" aria-hidden="true"></div>
@@ -61,6 +43,10 @@
           <span class="slate-divider">/</span>
           <span class="slate-year">2026</span>
         </header>
+
+        <button id="replay-intro-btn" class="replay-intro-btn" type="button" aria-label="Replay opening impact sequence">
+          ↻ REPLAY INTRO
+        </button>
 
         <div class="scroll-cue" aria-hidden="true">
           <span class="scroll-line"></span>
