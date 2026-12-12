@@ -104,6 +104,43 @@
       </div>
     </section>
 
+    <!-- INTERLUDE III: Drafting Vellum & Celestial Astrolabe (Ridge Overlook -> Architect's Workbench) -->
+    <section id="transition-03-04" class="scene-track transition-track" data-scene="T3" aria-label="Interlude III: Unrolling the Blueprint">
+      <div class="scene-stage">
+        <div class="paper-grain-layer" aria-hidden="true"></div>
+        <canvas id="transition-03-04-canvas" class="scene-canvas" aria-hidden="true"></canvas>
+
+        <div id="interlude-03-caption" class="interlude-caption" aria-hidden="true">
+          <p class="interlude-kicker">INTERLUDE III · VELLUM &amp; ASTROLABE</p>
+          <p class="interlude-line">Returning home with clear eyes, drafting systems built to endure…</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- PLATE 04: Systems Craft, AI Research & Looking Ahead to 2027 -->
+    <section id="scene-04" class="scene-track" data-scene="04" aria-label="Plate 04: Systems Architecture, Research and 2027">
+      <div class="scene-stage">
+        <div class="paper-grain-layer" aria-hidden="true"></div>
+        <div class="atelier-finale-wash" aria-hidden="true"></div>
+        <canvas id="scene-04-atelier" class="scene-canvas" aria-hidden="true"></canvas>
+
+        <div id="finale-title-card" class="editorial-title-card finale-title-card" aria-hidden="true">
+          <div class="editorial-rule-top"></div>
+          <p class="editorial-kicker">PLATE 04 · THE ARCHITECT'S DESK &amp; NEW YEAR</p>
+          <h2 class="editorial-headline finale-headline">
+            <span class="headline-sub">Systems, Research &amp; Craft</span>
+            <span class="headline-roman finale-roman">2027</span>
+          </h2>
+          <p class="editorial-handnote">Multi-agent graphs, quiet discipline &amp; an uninked folio waiting ahead</p>
+        </div>
+
+        <footer id="colophon-footer" class="colophon-footer" aria-hidden="true">
+          <span class="colophon-mark">FIN · EX LIBRIS MMXXVI</span>
+          <button id="back-to-top-btn" class="colophon-btn" type="button">↑ RETURN TO PLATE 01</button>
+        </footer>
+      </div>
+    </section>
+
     <!-- Persistent Gallery Frame & HUD -->
     <div class="gallery-frame" aria-hidden="true"></div>
 
@@ -112,6 +149,26 @@
       <span class="slate-divider">/</span>
       <span id="hud-plate-sub" class="slate-year">2026</span>
     </header>
+
+    <!-- Minimal Archival Plate Index Navigation -->
+    <nav class="plate-index-nav" aria-label="Exhibition Plates">
+      <button class="plate-dot is-active" type="button" data-target="scene-01" aria-label="Jump to Plate 01: 2026 Dallas">
+        <span class="dot-num">I</span>
+        <span class="dot-tip">2026 · DALLAS</span>
+      </button>
+      <button class="plate-dot" type="button" data-target="scene-02" aria-label="Jump to Plate 02: SMU Graduation">
+        <span class="dot-num">II</span>
+        <span class="dot-tip">SMU · MAY 2026</span>
+      </button>
+      <button class="plate-dot" type="button" data-target="scene-03" aria-label="Jump to Plate 03: Recovery and Horizons">
+        <span class="dot-num">III</span>
+        <span class="dot-tip">HORIZONS</span>
+      </button>
+      <button class="plate-dot" type="button" data-target="scene-04" aria-label="Jump to Plate 04: Systems and 2027">
+        <span class="dot-num">IV</span>
+        <span class="dot-tip">CRAFT · 2027</span>
+      </button>
+    </nav>
 
     <button id="replay-intro-btn" class="replay-intro-btn" type="button" aria-label="Re-draw current plate">
       ✒ RE-INK PLATE
