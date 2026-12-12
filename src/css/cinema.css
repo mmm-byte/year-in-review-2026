@@ -33,13 +33,13 @@ body.film-body {
   width: 100%;
 }
 
-/* 300vh runway:
-   0.00 - 0.30 : Full-screen New Year fireworks opening & camera push-through
-   0.30 - 1.00 : Sweeping 3D dive from high above into Downtown Dallas skyline & Reunion Tower */
+/* 320vh cinema runway:
+   0.00 - 0.32 : Real New Year Fireworks curtain & forward camera push-through
+   0.32 - 1.00 : 2.5D Photorealistic Downtown Dallas aerial-to-skyline glide with live bursts */
 .scene-track {
   position: relative;
   width: 100%;
-  height: 300vh;
+  height: 320vh;
 }
 
 .scene-stage {
@@ -51,7 +51,7 @@ body.film-body {
   background: #02040a;
 }
 
-/* Act I Opening Plate: Real Video + Optical Pyro Glow + 2026 Title Card */
+/* Act I Opening Plate: Real Fireworks Photograph + Optional MP4 + 2026 Title */
 .opening-fireworks-plate {
   position: absolute;
   inset: 0;
@@ -60,9 +60,25 @@ body.film-body {
   place-items: center;
   pointer-events: none;
   opacity: calc(1 - var(--intro-reveal));
-  transform: scale(calc(1 + var(--intro-reveal) * 0.42));
-  filter: blur(calc(var(--intro-reveal) * 14px));
+  transform: scale(calc(1 + var(--intro-reveal) * 0.48));
+  filter: blur(calc(var(--intro-reveal) * 16px));
   will-change: transform, opacity, filter;
+}
+
+.opening-photo {
+  position: absolute;
+  inset: -4%;
+  width: 108%;
+  height: 108%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.8s ease;
+  filter: contrast(1.18) saturate(1.22) brightness(0.92);
+  animation: openingBreathingZoom 14s ease-in-out infinite alternate;
+}
+
+.opening-photo.is-ready {
+  opacity: 0.94;
 }
 
 .opening-video {
@@ -73,51 +89,52 @@ body.film-body {
   object-fit: cover;
   opacity: 0;
   transition: opacity 0.6s ease;
-  filter: contrast(1.12) saturate(1.15);
+  filter: contrast(1.14) saturate(1.16);
 }
 
 .opening-video.is-ready {
-  opacity: 0.92;
+  opacity: 0.96;
 }
 
 .opening-pyro-glow {
   position: absolute;
   inset: 0;
   background:
-    radial-gradient(circle at 50% 42%, rgba(255, 198, 118, 0.16), rgba(232, 92, 128, 0.08) 38%, transparent 72%);
-  mix-blend-mode: screen;
+    radial-gradient(circle at 50% 44%, rgba(255, 198, 118, 0.22), rgba(232, 92, 128, 0.1) 42%, transparent 74%),
+    linear-gradient(180deg, rgba(2, 4, 10, 0.42) 0%, rgba(2, 4, 10, 0.12) 45%, rgba(2, 4, 10, 0.72) 100%);
+  mix-blend-mode: normal;
 }
 
 .opening-countdown-stamp {
   position: relative;
   z-index: 2;
   text-align: center;
-  transform: translateY(calc(var(--intro-reveal) * -4vh));
+  transform: translateY(calc(var(--intro-reveal) * -5vh));
 }
 
 .stamp-kicker {
   display: block;
-  font-size: clamp(0.68rem, 1vw, 0.85rem);
-  letter-spacing: 0.48em;
-  color: rgba(255, 224, 174, 0.85);
+  font-size: clamp(0.7rem, 1.05vw, 0.88rem);
+  letter-spacing: 0.52em;
+  color: rgba(255, 228, 182, 0.92);
   margin-bottom: 0.65rem;
-  text-shadow: 0 2px 18px rgba(0, 0, 0, 0.85);
+  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.92);
 }
 
 .stamp-year {
   margin: 0;
   font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: clamp(4.2rem, 13vw, 10.5rem);
+  font-size: clamp(4.4rem, 13.5vw, 11rem);
   font-weight: 800;
   letter-spacing: 0.14em;
   line-height: 0.95;
-  color: #fff8eb;
+  color: #fff9ee;
   text-shadow:
-    0 0 38px rgba(255, 184, 92, 0.55),
-    0 12px 44px rgba(0, 0, 0, 0.9);
+    0 0 42px rgba(255, 184, 92, 0.65),
+    0 14px 48px rgba(0, 0, 0, 0.95);
 }
 
-/* Full-Viewport 3D WebGL Canvas (always active behind & through transition) */
+/* Full-Viewport 2.5D Photorealistic WebGL Canvas */
 .scene-webgl {
   position: absolute;
   inset: 0;
@@ -127,15 +144,14 @@ body.film-body {
   height: 100%;
 }
 
-/* Volumetric atmospheric mist & warm horizon wash */
 .motion-atmosphere-plate {
   position: absolute;
   inset: 0;
   z-index: 4;
   pointer-events: none;
   background:
-    radial-gradient(ellipse 75% 42% at 50% 72%, rgba(255, 152, 82, 0.14), transparent 72%),
-    linear-gradient(180deg, rgba(2, 4, 10, 0.34) 0%, transparent 22%, transparent 75%, rgba(2, 4, 10, 0.72) 100%);
+    radial-gradient(ellipse 75% 42% at 50% 72%, rgba(255, 152, 82, 0.12), transparent 72%),
+    linear-gradient(180deg, rgba(2, 4, 10, 0.34) 0%, transparent 20%, transparent 76%, rgba(2, 4, 10, 0.72) 100%);
 }
 
 .film-grain {
@@ -156,8 +172,8 @@ body.film-body {
   pointer-events: none;
   background: radial-gradient(
     ellipse at 52% 48%,
-    transparent 48%,
-    rgba(2, 4, 10, 0.48) 82%,
+    transparent 50%,
+    rgba(2, 4, 10, 0.46) 82%,
     rgba(1, 2, 7, 0.88) 100%
   );
 }
@@ -228,6 +244,15 @@ body.film-body {
   animation: cueDrop 2.4s var(--ease-cinema) infinite;
 }
 
+@keyframes openingBreathingZoom {
+  0% {
+    transform: scale(1.02) translate3d(-0.6%, 0, 0);
+  }
+  100% {
+    transform: scale(1.1) translate3d(0.6%, -0.8%, 0);
+  }
+}
+
 @keyframes cueDrop {
   0% {
     transform: translateY(-1.2rem);
@@ -244,6 +269,7 @@ body.film-body {
 
 @media (prefers-reduced-motion: reduce) {
   .opening-fireworks-plate,
+  .opening-photo,
   .scroll-line {
     animation: none;
     transform: none;

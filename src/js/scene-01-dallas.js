@@ -3,6 +3,25 @@ import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
+// Verified Wikimedia Commons high-resolution Downtown Dallas & New Year Fireworks photography
+// Special:FilePath redirects reliably to CORS-enabled Wikimedia CDN originals/thumbnails
+export const DALLAS_MEDIA_SOURCES = {
+  fireworksOpening: [
+    'assets/opening-fireworks.jpg',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Fireworks%20on%20New%20Year%27s%20Eve%20in%20a%20small%20Swabian%20village%20(1),%20brightened.jpg?width=2560',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Fireworks%20in%20Helsinki,%20Finland;%202022%E2%80%932023%20New%20Year%27s%20Eve%20(1).jpg?width=2560'
+  ],
+  aerialDowntown: [
+    'assets/dallas-aerial.jpg',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Dallas%20-%20The%20West%20End%20and%20Uptown%20neighborhoods%20May%202024.jpg?width=2560'
+  ],
+  skylineWide: [
+    'assets/dallas-skyline-night.jpg',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Dallas%20skyline%20at%20night%20over%20the%20Trinity%20River%20in%202015.png?width=2560',
+    'https://commons.wikimedia.org/wiki/Special:FilePath/Reunion%20Tower%20-%20Dallas%20Skyline%20(48850331256).jpg?width=2560'
+  ]
+};
+
 function seededRandom(seed) {
   let s = seed % 2147483647;
   if (s <= 0) s += 2147483646;
@@ -21,9 +40,82 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
-// Custom GLSL Realistic New Year Firework Shader (expanding shell -> gravity droop -> sparkle twinkle -> ember fade)
-const FIREWORK_VERTEX_SHADER = /* glsl */ `
+function loadTextureWithFallback(urls, onLoaded) {
+  const loader = new THREE.TextureLoader();
+  loader.setCrossOrigin('anonymous');
+
+  const tryIndex = (idx) => {
+    if (idx >= urls.length) return;
+    loader.load(
+      urls[idx],
+      (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;
+        tex.anisotropy = 8;
+        tex.needsUpdate = true;
+        onLoaded(tex);
+      },
+      undefined,
+      () => tryIndex(idx + 1)
+    );
+  };
+
+  tryIndex(0);
+}
+
+// Photorealistic Night-Grade & Depth-Parallax Shader for Real Downtown Dallas Photography
+const PHOTO_STAGE_VERTEX_SHADER = /* glsl */ `
+  varying vec2 vUv;
+  void main() {
+    vUv = uv;
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }
+`;
+
+const PHOTO_STAGE_FRAGMENT_SHADER = /* glsl */ `
+  uniform sampler2D uTexture;
+  uniform float uHasTexture;
+  uniform float uOpacity;
+  uniform float uNightGrade;
+  uniform float uWarmPulse;
+  uniform vec2 uParallaxOffset;
+  uniform float uZoom;
   uniform float uTime;
+
+  varying vec2 vUv;
+
+  void main() {
+    if (uHasTexture < 0.5 || uOpacity <= 0.001) {
+      discard;
+    }
+
+    // Subtle 2.5D perspective warp & camera pan across real photograph
+    vec2 centered = (vUv - 0.5) / max(0.65, uZoom) + 0.5 + uParallaxOffset;
+    vec2 uv = clamp(centered, 0.002, 0.998);
+
+    vec4 texel = texture2D(uTexture, uv);
+    vec3 col = texel.rgb;
+
+    // Convert daylight aerial shots into deep twilight/midnight Dallas grade while keeping lit windows glowing
+    float luma = dot(col, vec3(0.299, 0.587, 0.114));
+    vec3 midnightTint = vec3(0.11, 0.18, 0.34) * (0.45 + luma * 1.15);
+    vec3 warmHighlights = pow(max(col - 0.42, 0.0), vec3(1.35)) * vec3(1.55, 1.18, 0.78);
+    vec3 nightGraded = midnightTint + warmHighlights;
+
+    col = mix(col, nightGraded, uNightGrade);
+
+    // Subtle shimmer on city lights + firework flash reflection across skyscrapers
+    float shimmer = 0.96 + 0.04 * sin(uTime * 2.2 + uv.x * 48.0 + uv.y * 32.0);
+    col *= shimmer;
+    col += vec3(1.0, 0.72, 0.38) * uWarmPulse * smoothstep(0.18, 0.85, luma) * 0.45;
+
+    // Soft top/bottom atmospheric vignette fade into midnight sky
+    float edgeFade = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.86, vUv.y);
+    gl_FragColor = vec4(col, uOpacity * edgeFade);
+  }
+`;
+
+// Realistic New Year Firework Particle Shader
+const FIREWORK_VERTEX_SHADER = /* glsl */ `
   uniform float uPixelRatio;
   uniform float uSize;
   uniform float uProgress;
@@ -43,28 +135,20 @@ const FIREWORK_VERTEX_SHADER = /* glsl */ `
     float progress = uProgress * aTimeMultiplier;
     vec3 newPosition = position;
 
-    // 1. Fast initial blast expansion
-    float explodingProgress = remap(progress, 0.0, 0.12, 0.0, 1.0);
-    explodingProgress = clamp(explodingProgress, 0.0, 1.0);
+    float explodingProgress = clamp(remap(progress, 0.0, 0.12, 0.0, 1.0), 0.0, 1.0);
     explodingProgress = 1.0 - pow(1.0 - explodingProgress, 3.2);
     newPosition *= explodingProgress;
 
-    // 2. Heavy New Year willow gravity fall
-    float fallingProgress = remap(progress, 0.1, 1.0, 0.0, 1.0);
-    fallingProgress = clamp(fallingProgress, 0.0, 1.0);
+    float fallingProgress = clamp(remap(progress, 0.1, 1.0, 0.0, 1.0), 0.0, 1.0);
     fallingProgress = 1.0 - pow(1.0 - fallingProgress, 2.4);
-    newPosition.y -= fallingProgress * 18.5;
+    newPosition.y -= fallingProgress * 16.0;
 
-    // 3. Size envelope (burst flash -> sustained ember -> fade out)
     float sizeOpeningProgress = remap(progress, 0.0, 0.125, 0.0, 1.0);
-    float sizeClosingProgress = remap(progress, 0.18, 1.0, 1.0, 0.0);
-    float sizeProgress = min(sizeOpeningProgress, sizeClosingProgress);
-    sizeProgress = clamp(sizeProgress, 0.0, 1.0);
+    float sizeClosingProgress = remap(progress, 0.2, 1.0, 1.0, 0.0);
+    float sizeProgress = clamp(min(sizeOpeningProgress, sizeClosingProgress), 0.0, 1.0);
 
-    // 4. High-frequency strobe twinkling at tail end
-    float twinklingProgress = remap(progress, 0.22, 0.85, 0.0, 1.0);
-    twinklingProgress = clamp(twinklingProgress, 0.0, 1.0);
-    float sizeTwinkling = sin(progress * 38.0 + aTimeMultiplier * 14.0) * 0.5 + 0.5;
+    float twinklingProgress = clamp(remap(progress, 0.24, 0.88, 0.0, 1.0), 0.0, 1.0);
+    float sizeTwinkling = sin(progress * 42.0 + aTimeMultiplier * 16.0) * 0.5 + 0.5;
     sizeTwinkling = 1.0 - sizeTwinkling * twinklingProgress;
 
     vec4 modelPosition = modelMatrix * vec4(newPosition, 1.0);
@@ -75,7 +159,7 @@ const FIREWORK_VERTEX_SHADER = /* glsl */ `
     gl_PointSize *= (1.0 / max(12.0, -viewPosition.z));
 
     vColor = aColor;
-    vAlpha = clamp(1.0 - remap(progress, 0.55, 1.0, 0.0, 1.0), 0.0, 1.0);
+    vAlpha = clamp(1.0 - remap(progress, 0.58, 1.0, 0.0, 1.0), 0.0, 1.0);
   }
 `;
 
@@ -88,62 +172,17 @@ const FIREWORK_FRAGMENT_SHADER = /* glsl */ `
     float dist = length(uv);
     if (dist > 0.5) discard;
 
-    // Hot incandescent white-gold core + colored corona + soft halo
-    float core = smoothstep(0.16, 0.0, dist);
-    float halo = pow(max(0.0, 1.0 - dist * 2.0), 2.4);
+    float core = smoothstep(0.15, 0.0, dist);
+    float halo = pow(max(0.0, 1.0 - dist * 2.0), 2.3);
 
-    vec3 col = mix(vColor, vec3(1.0, 0.98, 0.92), core * 0.85);
-    float alpha = (halo * 0.9 + core * 0.6) * vAlpha;
+    vec3 col = mix(vColor, vec3(1.0, 0.98, 0.92), core * 0.88);
+    float alpha = (halo * 0.92 + core * 0.65) * vAlpha;
 
-    gl_FragColor = vec4(col * 1.45, alpha);
+    gl_FragColor = vec4(col * 1.5, alpha);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
   }
 `;
-
-function createSkylineFacadeTexture(seed, accentHex = '#ffd28a') {
-  const texCanvas = document.createElement('canvas');
-  texCanvas.width = 256;
-  texCanvas.height = 512;
-  const tctx = texCanvas.getContext('2d');
-  const rand = seededRandom(seed);
-
-  tctx.fillStyle = '#060c18';
-  tctx.fillRect(0, 0, 256, 512);
-
-  // Architectural mullions & spandrel bands
-  tctx.strokeStyle = 'rgba(130, 175, 224, 0.14)';
-  tctx.lineWidth = 1;
-  for (let x = 0; x <= 256; x += 16) {
-    tctx.beginPath();
-    tctx.moveTo(x, 0);
-    tctx.lineTo(x, 512);
-    tctx.stroke();
-  }
-  for (let y = 0; y <= 512; y += 14) {
-    tctx.beginPath();
-    tctx.moveTo(0, y);
-    tctx.lineTo(256, y);
-    tctx.stroke();
-  }
-
-  for (let y = 6; y < 502; y += 14) {
-    if (y % 98 === 0) continue; // Mechanical floor setback band
-    const rowLit = rand() < 0.55;
-    for (let x = 3; x < 248; x += 16) {
-      if ((rowLit && rand() < 0.45) || rand() < 0.18) {
-        tctx.fillStyle = rand() > 0.34 ? accentHex : 'rgba(176, 224, 255, 0.78)';
-        tctx.fillRect(x, y, 10, 6);
-      }
-    }
-  }
-
-  const texture = new THREE.CanvasTexture(texCanvas);
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.ClampToEdgeWrapping;
-  texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
-}
 
 export function createScene01Renderer(canvas) {
   const rand = seededRandom(20260704);
@@ -172,20 +211,19 @@ export function createScene01Renderer(canvas) {
       powerPreference: 'high-performance'
     });
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.15;
+    renderer.toneMappingExposure = 1.12;
 
     scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x02050d);
-    scene.fog = new THREE.FogExp2(0x040916, 0.0028);
+    scene.background = new THREE.Color(0x02050c);
 
-    camera = new THREE.PerspectiveCamera(42, width / height, 0.5, 1100);
-    camera.position.set(0, 175, 225);
-    camera.lookAt(0, 18, -12);
+    camera = new THREE.PerspectiveCamera(40, width / height, 0.5, 1000);
+    camera.position.set(0, 0, 165);
+    camera.lookAt(0, 0, 0);
 
     composer = new EffectComposer(renderer);
     composer.addPass(new RenderPass(scene, camera));
 
-    bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.85, 0.55, 0.72);
+    bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.78, 0.52, 0.74);
     composer.addPass(bloomPass);
 
     webglReady = true;
@@ -193,244 +231,101 @@ export function createScene01Renderer(canvas) {
     webglReady = false;
   }
 
-  const towerGroup = new THREE.Group();
-  const reunionGroup = new THREE.Group();
-  const trafficGroup = new THREE.Group();
-  const activeShaderFireworks = [];
-  const trafficStreaks = [];
-  const risingShells = [];
+  let aerialPlaneMat = null;
+  let skylinePlaneMat = null;
+  let aerialPlaneMesh = null;
+  let skylinePlaneMesh = null;
+  let warmFlashEnvelope = 0;
 
-  let reunionSphere = null;
-  let reunionRing = null;
-  let burstLight = null;
-  let nextShellMs = 150;
+  const activeShaderFireworks = [];
+  const risingShells = [];
+  let nextShellMs = 200;
 
   if (webglReady && scene) {
-    // Rich dusk-to-midnight sky dome shader
-    const skyGeo = new THREE.SphereGeometry(620, 32, 24);
+    // Deep midnight sky gradient backdrop
+    const skyGeo = new THREE.PlaneGeometry(520, 320);
     const skyMat = new THREE.ShaderMaterial({
-      side: THREE.BackSide,
       depthWrite: false,
       uniforms: {
-        uTopColor: { value: new THREE.Color(0x010309) },
-        uMidColor: { value: new THREE.Color(0x08152e) },
-        uHorizonColor: { value: new THREE.Color(0x281f38) }
+        uTop: { value: new THREE.Color(0x010308) },
+        uHorizon: { value: new THREE.Color(0x16223d) }
       },
-      vertexShader: /* glsl */ `
-        varying vec3 vWorldPos;
-        void main() {
-          vec4 wp = modelMatrix * vec4(position, 1.0);
-          vWorldPos = wp.xyz;
-          gl_Position = projectionMatrix * viewMatrix * wp;
-        }
-      `,
+      vertexShader: PHOTO_STAGE_VERTEX_SHADER,
       fragmentShader: /* glsl */ `
-        uniform vec3 uTopColor;
-        uniform vec3 uMidColor;
-        uniform vec3 uHorizonColor;
-        varying vec3 vWorldPos;
+        uniform vec3 uTop;
+        uniform vec3 uHorizon;
+        varying vec2 vUv;
         void main() {
-          float h = clamp(normalize(vWorldPos).y, 0.0, 1.0);
-          vec3 col = mix(uHorizonColor, uMidColor, smoothstep(0.0, 0.28, h));
-          col = mix(col, uTopColor, smoothstep(0.28, 0.82, h));
+          vec3 col = mix(uHorizon, uTop, smoothstep(0.15, 0.92, vUv.y));
           gl_FragColor = vec4(col, 1.0);
         }
       `
     });
-    scene.add(new THREE.Mesh(skyGeo, skyMat));
+    const skyBackdrop = new THREE.Mesh(skyGeo, skyMat);
+    skyBackdrop.position.set(0, 0, -90);
+    scene.add(skyBackdrop);
 
-    const hemiLight = new THREE.HemisphereLight(0x8cb8ff, 0x241826, 0.95);
-    scene.add(hemiLight);
-
-    const rimLight = new THREE.DirectionalLight(0xffb46b, 1.4);
-    rimLight.position.set(-120, 85, -130);
-    scene.add(rimLight);
-
-    burstLight = new THREE.PointLight(0xffbe6b, 0, 340, 1.35);
-    burstLight.position.set(0, 75, -18);
-    scene.add(burstLight);
-
-    // Trinity River & Downtown Ground Plane
-    const groundMat = new THREE.MeshStandardMaterial({
-      color: 0x050914,
-      roughness: 0.78,
-      metalness: 0.25
-    });
-    const groundMesh = new THREE.Mesh(new THREE.PlaneGeometry(760, 760), groundMat);
-    groundMesh.rotation.x = -Math.PI / 2;
-    scene.add(groundMesh);
-
-    const gridHelper = new THREE.GridHelper(560, 56, 0x1d3b66, 0x0d1a30);
-    gridHelper.position.y = 0.2;
-    scene.add(gridHelper);
-
-    // Starfield
-    const starCount = 650;
-    const starPos = new Float32Array(starCount * 3);
-    for (let i = 0; i < starCount; i++) {
-      const r = 340 + rand() * 180;
-      const theta = rand() * Math.PI * 2;
-      const phi = rand() * Math.PI * 0.44;
-      starPos[i * 3] = r * Math.sin(phi) * Math.cos(theta);
-      starPos[i * 3 + 1] = r * Math.cos(phi) + 30;
-      starPos[i * 3 + 2] = r * Math.sin(phi) * Math.sin(theta) - 80;
-    }
-    const starGeo = new THREE.BufferGeometry();
-    starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
-    scene.add(
-      new THREE.Points(
-        starGeo,
-        new THREE.PointsMaterial({ color: 0xe6f0ff, size: 1.5, transparent: true, opacity: 0.78 })
-      )
-    );
-
-    // Dense Downtown Dallas Skyline Cluster (Hero Landmark Towers + Surrounding Urban Blocks)
-    const heroTowers = [
-      { x: -135, z: -48, w: 20, d: 20, h: 58, accent: '#ffd28a', crown: 'none' },
-      { x: -108, z: -32, w: 22, d: 22, h: 78, accent: '#9ed2ff', crown: 'stepped' },
-      { x: -78, z: -18, w: 26, d: 24, h: 108, accent: '#ffd28a', crown: 'fountain' },
-      { x: -42, z: -22, w: 28, d: 26, h: 138, accent: '#6ef7c8', crown: 'bofa' },
-      { x: 38, z: -20, w: 27, d: 25, h: 124, accent: '#ffd28a', crown: 'comerica' },
-      { x: 72, z: -30, w: 23, d: 22, h: 94, accent: '#9ed2ff', crown: 'stepped' },
-      { x: 104, z: -40, w: 20, d: 20, h: 74, accent: '#ffd28a', crown: 'spire' },
-      { x: 134, z: -52, w: 19, d: 19, h: 56, accent: '#9ed2ff', crown: 'none' }
-    ];
-
-    heroTowers.forEach((spec, idx) => {
-      const tex = createSkylineFacadeTexture(2000 + idx * 83, spec.accent);
-      const mat = new THREE.MeshStandardMaterial({
-        map: tex,
-        emissiveMap: tex,
-        emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: 0.85,
-        roughness: 0.3,
-        metalness: 0.6
-      });
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(spec.w, spec.h, spec.d), mat);
-      mesh.position.set(spec.x, spec.h * 0.5, spec.z);
-      towerGroup.add(mesh);
-
-      if (spec.crown === 'bofa') {
-        const crown = new THREE.Mesh(
-          new THREE.BoxGeometry(spec.w * 1.04, 6.5, spec.d * 1.04),
-          new THREE.MeshBasicMaterial({ color: 0x56f5c2 })
-        );
-        crown.position.set(spec.x, spec.h - 3, spec.z);
-        towerGroup.add(crown);
-      } else if (spec.crown === 'comerica') {
-        const topTier = new THREE.Mesh(
-          new THREE.BoxGeometry(spec.w * 0.7, 8, spec.d * 0.7),
-          mat
-        );
-        topTier.position.set(spec.x, spec.h + 4, spec.z);
-        towerGroup.add(topTier);
-      } else if (spec.crown === 'fountain') {
-        const prismGeo = new THREE.CylinderGeometry(spec.w * 0.65, spec.w * 0.76, 6, 4);
-        prismGeo.rotateY(Math.PI / 4);
-        const prism = new THREE.Mesh(prismGeo, mat);
-        prism.position.set(spec.x, spec.h + 3, spec.z);
-        prism.rotation.z = -0.14;
-        towerGroup.add(prism);
-      } else if (spec.crown === 'spire') {
-        const spire = new THREE.Mesh(
-          new THREE.CylinderGeometry(0.4, 1.3, 22, 8),
-          new THREE.MeshBasicMaterial({ color: 0xc8e0ff })
-        );
-        spire.position.set(spec.x, spec.h + 11, spec.z);
-        towerGroup.add(spire);
-      }
+    // Layer 1: High-Resolution Elevated / Aerial Downtown Dallas Photograph
+    aerialPlaneMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTexture: { value: null },
+        uHasTexture: { value: 0 },
+        uOpacity: { value: 1 },
+        uNightGrade: { value: 0.84 },
+        uWarmPulse: { value: 0 },
+        uParallaxOffset: { value: new THREE.Vector2(0, 0) },
+        uZoom: { value: 1.08 },
+        uTime: { value: 0 }
+      },
+      vertexShader: PHOTO_STAGE_VERTEX_SHADER,
+      fragmentShader: PHOTO_STAGE_FRAGMENT_SHADER
     });
 
-    // Mid-rise downtown grid blocks for real aerial depth
-    const blockTex = createSkylineFacadeTexture(9091, '#ffcf86');
-    const blockMat = new THREE.MeshStandardMaterial({
-      map: blockTex,
-      emissiveMap: blockTex,
-      emissive: new THREE.Color(0xffffff),
-      emissiveIntensity: 0.55,
-      roughness: 0.45,
-      metalness: 0.45
+    aerialPlaneMesh = new THREE.Mesh(new THREE.PlaneGeometry(250, 140), aerialPlaneMat);
+    aerialPlaneMesh.position.set(0, -4, -36);
+    scene.add(aerialPlaneMesh);
+
+    // Layer 2: Wide Side-Profile Downtown Dallas Night Skyline Panorama (Reunion Tower + Core)
+    skylinePlaneMat = new THREE.ShaderMaterial({
+      transparent: true,
+      depthWrite: false,
+      uniforms: {
+        uTexture: { value: null },
+        uHasTexture: { value: 0 },
+        uOpacity: { value: 0 },
+        uNightGrade: { value: 0.25 },
+        uWarmPulse: { value: 0 },
+        uParallaxOffset: { value: new THREE.Vector2(0, 0) },
+        uZoom: { value: 1.05 },
+        uTime: { value: 0 }
+      },
+      vertexShader: PHOTO_STAGE_VERTEX_SHADER,
+      fragmentShader: PHOTO_STAGE_FRAGMENT_SHADER
     });
 
-    for (let i = 0; i < 42; i++) {
-      const bx = (rand() - 0.5) * 320;
-      const bz = -110 + rand() * 165;
-      if (Math.abs(bx) < 26 && Math.abs(bz + 12) < 24) continue; // Keep Reunion plaza clear
-      const bw = 11 + rand() * 14;
-      const bd = 11 + rand() * 14;
-      const bh = 14 + rand() * 34;
-      const bMesh = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd), blockMat);
-      bMesh.position.set(bx, bh * 0.5, bz);
-      towerGroup.add(bMesh);
-    }
-    scene.add(towerGroup);
+    skylinePlaneMesh = new THREE.Mesh(new THREE.PlaneGeometry(240, 134), skylinePlaneMat);
+    skylinePlaneMesh.position.set(0, -2, -24);
+    scene.add(skylinePlaneMesh);
 
-    // Reunion Tower Landmark
-    reunionGroup.position.set(0, 0, -10);
-    const legMat = new THREE.MeshStandardMaterial({
-      color: 0xb2c6de,
-      roughness: 0.35,
-      metalness: 0.8
+    // Load real Downtown Dallas photography asynchronously
+    loadTextureWithFallback(DALLAS_MEDIA_SOURCES.aerialDowntown, (tex) => {
+      aerialPlaneMat.uniforms.uTexture.value = tex;
+      aerialPlaneMat.uniforms.uHasTexture.value = 1.0;
     });
-    const coreShaft = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 2.2, 72, 14), legMat);
-    coreShaft.position.y = 36;
-    reunionGroup.add(coreShaft);
 
-    for (let i = 0; i < 4; i++) {
-      const a = (i / 4) * Math.PI * 2;
-      const strut = new THREE.Mesh(new THREE.CylinderGeometry(0.55, 1.0, 71, 8), legMat);
-      strut.position.set(Math.cos(a) * 4.6, 35.5, Math.sin(a) * 4.6);
-      strut.rotation.z = -Math.cos(a) * 0.08;
-      strut.rotation.x = Math.sin(a) * 0.08;
-      reunionGroup.add(strut);
-    }
-
-    reunionSphere = new THREE.Mesh(
-      new THREE.SphereGeometry(11.5, 32, 24),
-      new THREE.MeshStandardMaterial({
-        color: 0xffb85e,
-        emissive: 0xff9238,
-        emissiveIntensity: 1.55,
-        roughness: 0.22,
-        metalness: 0.1
-      })
-    );
-    reunionSphere.position.y = 76;
-    reunionGroup.add(reunionSphere);
-
-    reunionRing = new THREE.Mesh(
-      new THREE.TorusGeometry(14.2, 0.55, 12, 56),
-      new THREE.MeshBasicMaterial({ color: 0xffe6a8 })
-    );
-    reunionRing.position.y = 76;
-    reunionGroup.add(reunionRing);
-    scene.add(reunionGroup);
-
-    // Highway Light Streams (I-35E / Woodall Rodgers)
-    for (let i = 0; i < 68; i++) {
-      const dir = rand() > 0.48 ? 1 : -1;
-      const laneZ = 28 + rand() * 110;
-      const len = 10 + rand() * 18;
-      const mesh = new THREE.Mesh(
-        new THREE.BoxGeometry(len, 0.5, 0.9),
-        new THREE.MeshBasicMaterial({
-          color: dir === 1 || rand() > 0.28 ? 0xffc270 : 0x8ed6ff,
-          transparent: true,
-          opacity: 0.45 + rand() * 0.45
-        })
-      );
-      mesh.position.set((rand() - 0.5) * 340, 0.6, laneZ);
-      trafficGroup.add(mesh);
-      trafficStreaks.push({ mesh, speed: (26 + rand() * 44) * dir, xLimit: 195 });
-    }
-    scene.add(trafficGroup);
+    loadTextureWithFallback(DALLAS_MEDIA_SOURCES.skylineWide, (tex) => {
+      skylinePlaneMat.uniforms.uTexture.value = tex;
+      skylinePlaneMat.uniforms.uHasTexture.value = 1.0;
+    });
   }
 
   const fireworkColorSets = [
-    [0xffd685, 0xff9848, 0xfff6dc], // Warm New Year Champagne Gold
-    [0xff9e7d, 0xee5484, 0xffe0c8], // Rose Crimson & Gold
-    [0x8ee2ff, 0xffd284, 0xe0f7ff], // Ice Cyan & Amber
-    [0x7cf5cb, 0xffcf78, 0xe8fff6]  // Emerald & Gold
+    [0xffd685, 0xff9848, 0xfff6dc],
+    [0xff9e7d, 0xee5484, 0xffe0c8],
+    [0x8ee2ff, 0xffd284, 0xe0f7ff],
+    [0x7cf5cb, 0xffcf78, 0xe8fff6]
   ];
 
   function detonateShaderFirework(origin, radius, count, palette) {
@@ -471,8 +366,7 @@ export function createScene01Renderer(canvas) {
       vertexShader: FIREWORK_VERTEX_SHADER,
       fragmentShader: FIREWORK_FRAGMENT_SHADER,
       uniforms: {
-        uTime: { value: 0 },
-        uSize: { value: 540 },
+        uSize: { value: 520 },
         uPixelRatio: { value: dpr },
         uProgress: { value: 0 }
       },
@@ -490,33 +384,28 @@ export function createScene01Renderer(canvas) {
       geometry,
       material,
       life: 0,
-      duration: 2.8 + rand() * 0.8
+      duration: 2.7 + rand() * 0.8
     });
 
-    if (burstLight) {
-      burstLight.position.set(origin.x, origin.y, origin.z + 16);
-      burstLight.color.setHex(palette[0]);
-      burstLight.intensity = 5.5;
-    }
+    warmFlashEnvelope = 1.0;
   }
 
   function launchRisingShell(progress) {
     if (!webglReady || !scene || prefersReducedMotion) return;
 
-    const sideMix = smoothstep(0.25, 0.95, progress);
-    const startX = (rand() - 0.5) * 150;
-    const startY = 12;
-    const startZ = -18 + (rand() - 0.5) * 34;
+    const startX = (rand() - 0.5) * 118;
+    const startY = -26;
+    const startZ = -12 + (rand() - 0.5) * 10;
 
-    const targetX = startX + (rand() - 0.5) * 34;
-    const targetY = lerp(115, 118, sideMix) + (rand() - 0.5) * 32;
-    const targetZ = startZ - 14;
+    const targetX = startX + (rand() - 0.5) * 24;
+    const targetY = lerp(16, 26, progress) + (rand() - 0.5) * 18;
+    const targetZ = startZ;
 
     const palette = fireworkColorSets[Math.floor(rand() * fireworkColorSets.length)];
 
     const headMesh = new THREE.Mesh(
-      new THREE.SphereGeometry(0.95, 8, 8),
-      new THREE.MeshBasicMaterial({ color: 0xfff3d4 })
+      new THREE.SphereGeometry(0.7, 8, 8),
+      new THREE.MeshBasicMaterial({ color: 0xfff5dc })
     );
     headMesh.position.set(startX, startY, startZ);
     scene.add(headMesh);
@@ -526,10 +415,10 @@ export function createScene01Renderer(canvas) {
       start: new THREE.Vector3(startX, startY, startZ),
       target: new THREE.Vector3(targetX, targetY, targetZ),
       t: 0,
-      speed: 1.35 + rand() * 0.45,
+      speed: 1.45 + rand() * 0.45,
       palette,
-      radius: 26 + rand() * 14,
-      count: 420
+      radius: 20 + rand() * 11,
+      count: 380
     });
   }
 
@@ -543,6 +432,19 @@ export function createScene01Renderer(canvas) {
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();
+
+      // Fit photo planes cleanly to viewport aspect ratio with overscan for 2.5D camera motion
+      const distToSkyline = camera.position.z - -24;
+      const visibleH = 2 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * distToSkyline;
+      const visibleW = visibleH * camera.aspect;
+
+      if (skylinePlaneMesh) {
+        skylinePlaneMesh.scale.set((visibleW * 1.16) / 240, (visibleH * 1.16) / 134, 1);
+      }
+      if (aerialPlaneMesh) {
+        aerialPlaneMesh.scale.set((visibleW * 1.24) / 250, (visibleH * 1.24) / 140, 1);
+      }
+
       if (composer) {
         composer.setPixelRatio(dpr);
         composer.setSize(width, height);
@@ -560,46 +462,49 @@ export function createScene01Renderer(canvas) {
     if (!webglReady) return;
 
     const dt = lastTimeMs ? Math.min(0.05, Math.max(0.001, (timeMs - lastTimeMs) / 1000)) : 1 / 60;
+    const timeSec = timeMs * 0.001;
 
-    // Two-stage cinematic camera choreography:
-    // Stage 1 (0.0 -> 0.32): Push forward through the midnight fireworks curtain
-    // Stage 2 (0.28 -> 1.0): Bank & dive from high overhead into wide Downtown Dallas side skyline
-    const pushPhase = smoothstep(0.0, 0.34, progress);
-    const cityDive = smoothstep(0.24, 0.96, progress);
+    // Smooth transition from elevated aerial Dallas view -> wide Reunion Tower night skyline
+    const aerialToSide = smoothstep(0.28, 0.78, progress);
+    const driftX = prefersReducedMotion ? 0 : Math.sin(timeSec * 0.22) * 0.012;
 
-    const camX = lerp(0, 182, cityDive) + Math.sin(timeMs * 0.00025) * 6;
-    const camY = lerp(188, 165, pushPhase) - lerp(0, 124, cityDive);
-    const camZ = lerp(245, 195, pushPhase) - lerp(0, 62, cityDive);
+    warmFlashEnvelope = Math.max(0, warmFlashEnvelope - dt * 1.8);
 
-    camera.position.set(camX, camY, camZ);
-    camera.lookAt(
-      lerp(0, -12, cityDive),
-      lerp(42, 54, cityDive),
-      lerp(-16, -20, cityDive)
-    );
-
-    if (reunionSphere && reunionRing) {
-      if (!prefersReducedMotion) {
-        reunionRing.rotation.x = Math.PI * 0.36 + Math.sin(timeMs * 0.001) * 0.25;
-        reunionRing.rotation.z = timeMs * 0.00075 + progress * Math.PI * 1.5;
-      }
-      reunionSphere.material.emissiveIntensity = 1.45 + 0.25 * Math.sin(timeMs * 0.0024);
+    if (aerialPlaneMat && aerialPlaneMesh) {
+      aerialPlaneMat.uniforms.uOpacity.value = 1.0 - aerialToSide;
+      aerialPlaneMat.uniforms.uZoom.value = lerp(1.06, 1.32, smoothstep(0.18, 0.78, progress));
+      aerialPlaneMat.uniforms.uParallaxOffset.value.set(
+        lerp(-0.025, 0.03, progress) + driftX,
+        lerp(0.035, -0.04, progress)
+      );
+      aerialPlaneMat.uniforms.uWarmPulse.value = warmFlashEnvelope;
+      aerialPlaneMat.uniforms.uTime.value = timeSec;
+      aerialPlaneMesh.rotation.y = lerp(-0.04, 0.04, progress);
+      aerialPlaneMesh.rotation.x = lerp(0.06, -0.02, progress);
     }
 
-    if (burstLight && burstLight.intensity > 0.02) {
-      burstLight.intensity = Math.max(0, burstLight.intensity - dt * 6.5);
+    if (skylinePlaneMat && skylinePlaneMesh) {
+      skylinePlaneMat.uniforms.uOpacity.value = aerialToSide;
+      skylinePlaneMat.uniforms.uZoom.value = lerp(1.16, 1.03, smoothstep(0.45, 1.0, progress));
+      skylinePlaneMat.uniforms.uParallaxOffset.value.set(
+        lerp(0.028, -0.024, smoothstep(0.35, 1.0, progress)) - driftX,
+        lerp(-0.015, 0.008, smoothstep(0.35, 1.0, progress))
+      );
+      skylinePlaneMat.uniforms.uWarmPulse.value = warmFlashEnvelope;
+      skylinePlaneMat.uniforms.uTime.value = timeSec;
+      skylinePlaneMesh.rotation.y = lerp(0.035, -0.025, aerialToSide);
     }
+
+    // Subtle 3D camera push & bank across the real photographic plates
+    camera.position.x = lerp(-4, 5, progress);
+    camera.position.y = lerp(3, -1.5, progress);
+    camera.position.z = lerp(168, 152, smoothstep(0.15, 0.95, progress));
+    camera.lookAt(0, 0, -24);
 
     if (!prefersReducedMotion) {
-      for (const tr of trafficStreaks) {
-        tr.mesh.position.x += tr.speed * dt * lerp(1, 1.75, cityDive);
-        if (tr.mesh.position.x > tr.xLimit) tr.mesh.position.x = -tr.xLimit;
-        if (tr.mesh.position.x < -tr.xLimit) tr.mesh.position.x = tr.xLimit;
-      }
-
-      if (timeMs >= nextShellMs && risingShells.length + activeShaderFireworks.length < 6) {
+      if (timeMs >= nextShellMs && risingShells.length + activeShaderFireworks.length < 5) {
         launchRisingShell(progress);
-        nextShellMs = timeMs + lerp(680, 920, cityDive) + rand() * 420;
+        nextShellMs = timeMs + lerp(760, 1050, aerialToSide) + rand() * 480;
       }
 
       for (let i = risingShells.length - 1; i >= 0; i--) {
@@ -607,7 +512,7 @@ export function createScene01Renderer(canvas) {
         sh.t += dt * sh.speed;
         const easeT = 1 - Math.pow(1 - Math.min(1, sh.t), 2);
         sh.mesh.position.lerpVectors(sh.start, sh.target, easeT);
-        sh.mesh.position.x += Math.sin(sh.t * 14) * 0.45;
+        sh.mesh.position.x += Math.sin(sh.t * 14) * 0.35;
 
         if (sh.t >= 1) {
           detonateShaderFirework(sh.target, sh.radius, sh.count, sh.palette);
@@ -629,7 +534,6 @@ export function createScene01Renderer(canvas) {
           activeShaderFireworks.splice(i, 1);
           continue;
         }
-        fw.material.uniforms.uTime.value = timeMs * 0.001;
         fw.material.uniforms.uProgress.value = norm;
       }
     }

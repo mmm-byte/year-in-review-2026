@@ -1,9 +1,10 @@
-import { createScene01Renderer } from './scene-01-dallas.js';
+import { createScene01Renderer, DALLAS_MEDIA_SOURCES } from './scene-01-dallas.js';
 
 const sceneTrack = document.getElementById('scene-01');
 const canvas = document.getElementById('scene-01-webgl');
 const scrollCue = document.querySelector('.scroll-cue');
 const openingVideo = document.getElementById('opening-fireworks-video');
+const openingPhoto = document.getElementById('opening-fireworks-photo');
 
 let scrollProgress = 0;
 let targetProgress = 0;
@@ -14,12 +15,28 @@ function smoothstep(edge0, edge1, x) {
   return t * t * (3 - 2 * t);
 }
 
+// Load real New Year fireworks opening photograph with sequential fallback
+if (openingPhoto) {
+  const sources = DALLAS_MEDIA_SOURCES.fireworksOpening;
+  let idx = 0;
+  const loadNext = () => {
+    if (idx >= sources.length) return;
+    openingPhoto.src = sources[idx++];
+  };
+  openingPhoto.addEventListener('load', () => {
+    openingPhoto.classList.add('is-ready');
+  });
+  openingPhoto.addEventListener('error', loadNext);
+  loadNext();
+}
+
+// Upgrade opening plate seamlessly if assets/new-year-fireworks.mp4 is present
 if (openingVideo) {
   const markVideoReady = () => openingVideo.classList.add('is-ready');
   openingVideo.addEventListener('loadeddata', markVideoReady, { once: true });
   openingVideo.addEventListener('canplay', markVideoReady, { once: true });
   openingVideo.play().catch(() => {
-    // Autoplay blocked or video file not yet added: GPU pyro shader opening stays active seamlessly
+    // Video optional; real New Year fireworks photo + live GLSL pyro stay active
   });
 }
 
@@ -46,7 +63,7 @@ function tick(now) {
     scrollProgress = targetProgress;
   }
 
-  // First 32% of scroll dissolves & pushes through the opening fireworks curtain into Downtown Dallas
+  // First 34% of scroll pushes through the real New Year fireworks opening into Downtown Dallas
   const introReveal = smoothstep(0.03, 0.34, scrollProgress);
 
   document.documentElement.style.setProperty('--scroll-p', scrollProgress.toFixed(4));

@@ -16,11 +16,18 @@
 </head>
 <body class="film-body">
   <main id="film-story" class="film-story" aria-label="2026 Film Story">
-    <!-- Scene 01: Midnight Fireworks Opening -> Iris/Push-Through into Downtown Dallas Skyline -->
+    <!-- Scene 01: Real New Year Fireworks Opening -> 2.5D Photorealistic Downtown Dallas Aerial-to-Skyline Push -->
     <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: New Year Midnight Over Downtown Dallas">
       <div class="scene-stage">
-        <!-- Act I Opening Plate: Full-Screen New Year Fireworks Video / GPU Pyro Stage -->
+        <!-- Act I Opening Plate: Real New Year Fireworks Photography + Video Layer + 2026 Title -->
         <div class="opening-fireworks-plate" aria-hidden="true">
+          <img
+            id="opening-fireworks-photo"
+            class="opening-photo"
+            alt=""
+            decoding="async"
+            fetchpriority="high"
+          />
           <video
             id="opening-fireworks-video"
             class="opening-video"
@@ -39,10 +46,10 @@
           </div>
         </div>
 
-        <!-- Act II / III: Full-Screen 3D WebGL Downtown Dallas & GPU Pyro Shader Stage -->
+        <!-- Act II / III: 2.5D Real Downtown Dallas Photography + Volumetric Lighting & Pyro WebGL Stage -->
         <canvas id="scene-01-webgl" class="scene-canvas scene-webgl" aria-hidden="true"></canvas>
 
-        <!-- Volumetric atmospheric depth & optical lens flare wash -->
+        <!-- Atmospheric night grade, lens bloom & cinema framing -->
         <div class="motion-atmosphere-plate" aria-hidden="true"></div>
         <div class="film-grain" aria-hidden="true"></div>
         <div class="film-vignette" aria-hidden="true"></div>
