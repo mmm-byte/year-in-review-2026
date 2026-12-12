@@ -3,52 +3,67 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>2026 — Midnight Over Downtown Dallas</title>
+  <title>2026 — Hand-Drawn Editorial Film</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;0,700;1,400;1,600&family=Caveat:wght@500;600&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
   <link rel="stylesheet" href="src/css/cinema.css" />
-  <script type="importmap">
-    {
-      "imports": {
-        "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
-        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
-      }
-    }
-  </script>
 </head>
-<body class="film-body">
-  <main id="film-story" class="film-story" aria-label="2026 Film Story">
-    <!-- Scene 01: Live Auto-Playing 3D Asteroid Ocean Impact Film Sequence -> Scrollable 3D Floating Downtown Dallas + Tow-Plane Banner -->
-    <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: Midnight Impact Over Downtown Dallas">
-      <div class="scene-stage">
-        <!-- Full-Viewport Real-Time 3D Cinema Stage (Starts Immediately on Page Open) -->
-        <canvas id="scene-01-webgl" class="scene-canvas scene-webgl" aria-hidden="true"></canvas>
+<body class="atelier-body">
+  <!-- SVG Hand-Drawn Displacement & Ink Bleed Filters (Used for organic pen-line jitter & watercolor edge) -->
+  <svg class="svg-defs" aria-hidden="true" width="0" height="0">
+    <defs>
+      <filter id="hand-ink-filter" x="-5%" y="-5%" width="110%" height="110%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.032" numOctaves="3" seed="7" result="noise" />
+        <feDisplacementMap in="SourceGraphic" in2="noise" scale="1.9" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+      <filter id="watercolor-bleed" x="-8%" y="-8%" width="116%" height="116%">
+        <feTurbulence type="fractalNoise" baseFrequency="0.018" numOctaves="4" seed="14" result="washNoise" />
+        <feDisplacementMap in="SourceGraphic" in2="washNoise" scale="6.5" xChannelSelector="R" yChannelSelector="G" />
+      </filter>
+    </defs>
+  </svg>
 
-        <!-- Minimal Cinema Title Overlay (Fades in at the Apex of the Splash Reveal) -->
-        <div id="opening-title-overlay" class="opening-title-overlay" aria-hidden="true">
-          <span class="stamp-kicker">MIDNIGHT · DALLAS</span>
-          <h1 class="stamp-year">2026</h1>
+  <main id="film-story" class="film-story" aria-label="2026 Artist-Drawn Interactive Film">
+    <!-- Scene 01: Live Self-Drawing Ink & Gold-Leaf Atelier Canvas of Downtown Dallas -->
+    <section id="scene-01" class="scene-track" data-scene="01" aria-label="Scene 01: Midnight Over Downtown Dallas">
+      <div class="scene-stage">
+        <!-- Tactile Archival Paper Texture & Subtle Gold-Leaf Wash -->
+        <div class="paper-grain-layer" aria-hidden="true"></div>
+        <div class="atelier-wash-layer" aria-hidden="true"></div>
+
+        <!-- Live High-DPI Artist Ink, Charcoal, Watercolor & Gold-Leaf Canvas -->
+        <canvas id="scene-01-atelier" class="scene-canvas" aria-hidden="true"></canvas>
+
+        <!-- Hand-Lettered Editorial Title Plate (Draws in as the ink skyline completes) -->
+        <div id="editorial-title-card" class="editorial-title-card" aria-hidden="true">
+          <div class="editorial-rule-top"></div>
+          <p class="editorial-kicker">PLATE I · MIDNIGHT OVER THE TRINITY</p>
+          <h1 class="editorial-headline">
+            <span class="headline-italic">Two Thousand</span>
+            <span class="headline-roman">TWENTY-SIX</span>
+          </h1>
+          <p class="editorial-handnote">Dallas, Texas — drawn in ink, wash &amp; midnight gold</p>
         </div>
 
-        <!-- Optical Screen Flash on Ocean Impact -->
-        <div id="impact-flash-plate" class="impact-flash-plate" aria-hidden="true"></div>
-
-        <!-- Atmospheric Film Finish -->
-        <div class="motion-atmosphere-plate" aria-hidden="true"></div>
-        <div class="film-grain" aria-hidden="true"></div>
-        <div class="film-vignette" aria-hidden="true"></div>
-        <div class="letterbox-bar letterbox-top" aria-hidden="true"></div>
-        <div class="letterbox-bar letterbox-bottom" aria-hidden="true"></div>
+        <!-- Minimal Gallery Frame & Controls -->
+        <div class="gallery-frame" aria-hidden="true"></div>
 
         <header class="film-slate-hud" aria-hidden="true">
-          <span class="slate-mark">01</span>
+          <span class="slate-mark">PLATE 01</span>
           <span class="slate-divider">/</span>
-          <span class="slate-year">2026</span>
+          <span class="slate-year">MMXXVI</span>
         </header>
 
-        <button id="replay-intro-btn" class="replay-intro-btn" type="button" aria-label="Replay opening impact sequence">
-          ↻ REPLAY INTRO
+        <button id="replay-intro-btn" class="replay-intro-btn" type="button" aria-label="Re-draw opening illustration">
+          ✒ RE-INK PLATE
         </button>
 
         <div class="scroll-cue" aria-hidden="true">
+          <span class="scroll-label">SCROLL</span>
           <span class="scroll-line"></span>
         </div>
       </div>

@@ -1,12 +1,16 @@
 :root {
-  --bg-void: #02040a;
-  --ink-dim: rgba(244, 247, 255, 0.82);
-  --accent-amber: #ffbe6b;
-  --ease-cinema: cubic-bezier(0.22, 1, 0.36, 1);
+  --paper-cream: #f4efe6;
+  --paper-warm: #eae1d2;
+  --ink-charcoal: #17181c;
+  --ink-sepia: #2d2926;
+  --ink-muted: rgba(23, 24, 28, 0.58);
+  --gold-leaf: #c58b2a;
+  --gold-glow: #e6b450;
+  --prussian-wash: #1d3557;
+  --ease-atelier: cubic-bezier(0.22, 1, 0.36, 1);
   --scroll-p: 0;
   --title-alpha: 0;
-  --title-scale: 1.06;
-  --impact-flash: 0;
+  --title-y: 18px;
 }
 
 *,
@@ -17,17 +21,24 @@
 
 html {
   scroll-behavior: auto;
-  background: var(--bg-void);
-  color: var(--ink-dim);
-  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  background: var(--paper-cream);
+  color: var(--ink-charcoal);
+  font-family: "Space Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
-body.film-body {
+body.atelier-body {
   margin: 0;
   padding: 0;
-  background: var(--bg-void);
+  background: var(--paper-cream);
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
+}
+
+.svg-defs {
+  position: absolute;
+  width: 0;
+  height: 0;
+  pointer-events: none;
 }
 
 .film-story {
@@ -35,16 +46,16 @@ body.film-body {
   width: 100%;
 }
 
-/* 320vh cinema runway:
-   On page load (scroll = 0): A 5.2s real-time 3D opening sequence plays automatically:
-   1. Blazing meteor streaks across the midnight sky above the Trinity Ocean
-   2. Slams into the water with a 3D crown splash, shockwave ring, camera shake & New Year fireworks
-   3. From the splash, the 3D Downtown Dallas island rises & levitates into view as the plane flies by
-   Scrolling continues smoothly through the floating skyline, river reflections, and fireworks. */
+/* 300vh editorial scroll runway:
+   - On page load (scroll = 0): The artist's nib draws Downtown Dallas live in real time
+     (horizon ink stroke -> Reunion Tower & Bank of America cross-hatched architecture ->
+      Prussian blue night watercolor wash -> gold-leaf New Year fireworks bursts ->
+      Trinity River ink reflection).
+   - Scrolling glides smoothly from warm daylight sketch paper into deep midnight ink & gold leaf. */
 .scene-track {
   position: relative;
   width: 100%;
-  height: 320vh;
+  height: 300vh;
 }
 
 .scene-stage {
@@ -53,207 +64,210 @@ body.film-body {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: #02040a;
+  background: var(--paper-cream);
 }
 
-.scene-webgl {
+/* Tactile Cotton Rag Paper Grain */
+.paper-grain-layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(ellipse 90% 80% at 50% 45%, #f8f4ec 0%, #ede5d6 68%, #dfd4c0 100%);
+}
+
+.paper-grain-layer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0.32;
+  background-image:
+    radial-gradient(rgba(36, 28, 18, 0.14) 0.65px, transparent 0.65px),
+    radial-gradient(rgba(120, 96, 62, 0.1) 0.5px, transparent 0.5px);
+  background-size: 4px 4px, 7px 7px;
+  background-position: 0 0, 2px 3px;
+}
+
+.atelier-wash-layer {
   position: absolute;
   inset: 0;
   z-index: 2;
+  pointer-events: none;
+  opacity: calc(0.18 + var(--scroll-p) * 0.72);
+  background:
+    radial-gradient(circle at 50% 28%, rgba(28, 49, 84, 0.22), transparent 65%),
+    linear-gradient(180deg, rgba(16, 26, 46, 0.28) 0%, rgba(16, 26, 46, 0.05) 48%, rgba(20, 24, 34, 0.34) 100%);
+  transition: opacity 0.2s linear;
+}
+
+.scene-canvas {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
   display: block;
   width: 100%;
   height: 100%;
 }
 
-/* Cinema Title Overlay (appears right as the splash crowns & fireworks ignite, fades on scroll) */
-.opening-title-overlay {
+/* Hand-Lettered Editorial Typography Plate */
+.editorial-title-card {
   position: absolute;
-  inset: 0;
-  z-index: 4;
-  display: grid;
-  place-items: center;
-  align-content: center;
-  pointer-events: none;
-  opacity: var(--title-alpha);
-  transform: scale(var(--title-scale));
-  will-change: opacity, transform;
-}
-
-.stamp-kicker {
-  display: block;
-  text-align: center;
-  font-size: clamp(0.68rem, 1vw, 0.85rem);
-  letter-spacing: 0.54em;
-  color: rgba(255, 228, 182, 0.92);
-  margin-bottom: 0.55rem;
-  text-shadow: 0 2px 20px rgba(0, 0, 0, 0.95);
-}
-
-.stamp-year {
-  margin: 0;
-  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  font-size: clamp(4rem, 11.5vw, 9.5rem);
-  font-weight: 800;
-  letter-spacing: 0.16em;
-  line-height: 0.94;
-  color: #fff9ee;
-  text-shadow:
-    0 0 38px rgba(255, 184, 92, 0.65),
-    0 12px 46px rgba(0, 0, 0, 0.95);
-}
-
-/* Brief incandescent flash when the asteroid hits the ocean */
-.impact-flash-plate {
-  position: absolute;
-  inset: 0;
+  top: 11vh;
+  left: 50%;
   z-index: 5;
+  transform: translate3d(-50%, var(--title-y), 0);
+  opacity: var(--title-alpha);
+  text-align: center;
   pointer-events: none;
-  opacity: var(--impact-flash);
-  background: radial-gradient(
-    circle at 50% 62%,
-    rgba(255, 248, 232, 0.95) 0%,
-    rgba(130, 224, 255, 0.45) 36%,
-    rgba(255, 168, 76, 0.15) 68%,
-    transparent 100%
-  );
-  mix-blend-mode: screen;
+  width: min(92vw, 760px);
+  will-change: transform, opacity;
 }
 
-.motion-atmosphere-plate {
-  position: absolute;
-  inset: 0;
-  z-index: 6;
+.editorial-rule-top {
+  width: 72px;
+  height: 1px;
+  margin: 0 auto 0.95rem;
+  background: linear-gradient(90deg, transparent, var(--gold-leaf), transparent);
+}
+
+.editorial-kicker {
+  margin: 0 0 0.45rem;
+  font-size: clamp(0.64rem, 0.95vw, 0.78rem);
+  letter-spacing: 0.36em;
+  color: color-mix(in srgb, var(--ink-charcoal) calc((1 - var(--scroll-p)) * 100%), #f3eadb);
+}
+
+.editorial-headline {
+  margin: 0;
+  font-family: "Cormorant Garamond", Georgia, "Times New Roman", serif;
+  line-height: 0.94;
+  color: color-mix(in srgb, var(--ink-charcoal) calc((1 - var(--scroll-p)) * 100%), #faf5eb);
+  text-shadow: 0 10px 30px rgba(15, 20, 32, calc(var(--scroll-p) * 0.45));
+}
+
+.headline-italic {
+  display: block;
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(2.1rem, 4.4vw, 3.6rem);
+  letter-spacing: 0.03em;
+}
+
+.headline-roman {
+  display: block;
+  font-weight: 700;
+  font-size: clamp(3.3rem, 7.6vw, 6.4rem);
+  letter-spacing: 0.14em;
+}
+
+.editorial-handnote {
+  margin: 0.65rem 0 0;
+  font-family: "Caveat", cursive;
+  font-size: clamp(1.15rem, 1.9vw, 1.5rem);
+  letter-spacing: 0.03em;
+  color: var(--gold-leaf);
+}
+
+/* Fine Archival Gallery Border */
+.gallery-frame {
+  position: fixed;
+  inset: 1.1rem;
+  z-index: 12;
+  border: 1px solid rgba(23, 24, 28, 0.16);
   pointer-events: none;
-  background:
-    radial-gradient(ellipse 75% 42% at 50% 72%, rgba(255, 152, 82, 0.1), transparent 72%),
-    linear-gradient(180deg, rgba(2, 4, 10, 0.34) 0%, transparent 20%, transparent 76%, rgba(2, 4, 10, 0.72) 100%);
-}
-
-.film-grain {
-  position: absolute;
-  inset: 0;
-  z-index: 7;
-  pointer-events: none;
-  opacity: 0.045;
-  background-image: radial-gradient(rgba(255, 255, 255, 0.45) 0.6px, transparent 0.6px);
-  background-size: 3px 3px;
-  mix-blend-mode: overlay;
-}
-
-.film-vignette {
-  position: absolute;
-  inset: 0;
-  z-index: 8;
-  pointer-events: none;
-  background: radial-gradient(
-    ellipse at 52% 48%,
-    transparent 50%,
-    rgba(2, 4, 10, 0.46) 82%,
-    rgba(1, 2, 7, 0.88) 100%
-  );
-}
-
-.letterbox-bar {
-  position: absolute;
-  left: 0;
-  right: 0;
-  height: 4.2vh;
-  z-index: 9;
-  background: #02040a;
-  pointer-events: none;
-}
-
-.letterbox-top {
-  top: 0;
-}
-
-.letterbox-bottom {
-  bottom: 0;
 }
 
 .film-slate-hud {
   position: fixed;
-  top: calc(4.2vh + 0.9rem);
-  left: 1.5rem;
+  top: 1.85rem;
+  left: 2rem;
   z-index: 20;
   display: inline-flex;
   align-items: baseline;
   gap: 0.45rem;
-  font-size: 0.75rem;
-  letter-spacing: 0.22em;
-  color: var(--ink-dim);
+  font-size: 0.7rem;
+  letter-spacing: 0.24em;
+  color: color-mix(in srgb, var(--ink-charcoal) calc((1 - var(--scroll-p)) * 100%), #efe7d8);
   pointer-events: none;
   user-select: none;
 }
 
 .slate-mark {
-  color: var(--accent-amber);
-  font-weight: 600;
+  color: var(--gold-leaf);
+  font-weight: 700;
 }
 
 .slate-divider {
-  opacity: 0.4;
-}
-
-.slate-year {
-  opacity: 0.85;
+  opacity: 0.38;
 }
 
 .replay-intro-btn {
   position: fixed;
-  top: calc(4.2vh + 0.75rem);
-  right: 1.5rem;
+  top: 1.65rem;
+  right: 2rem;
   z-index: 22;
-  padding: 0.4rem 0.75rem;
-  border: 1px solid rgba(255, 210, 140, 0.28);
-  border-radius: 999px;
-  background: rgba(4, 9, 20, 0.65);
-  backdrop-filter: blur(8px);
-  color: rgba(255, 232, 194, 0.86);
+  padding: 0.38rem 0.78rem;
+  border: 1px solid rgba(197, 139, 42, 0.45);
+  border-radius: 2px;
+  background: rgba(244, 239, 230, 0.76);
+  backdrop-filter: blur(6px);
+  color: var(--ink-charcoal);
   font-family: inherit;
-  font-size: 0.66rem;
-  letter-spacing: 0.2em;
+  font-size: 0.64rem;
+  letter-spacing: 0.22em;
   cursor: pointer;
-  transition: border-color 0.25s ease, color 0.25s ease, transform 0.25s ease;
+  transition: background 0.25s ease, border-color 0.25s ease, transform 0.25s ease;
 }
 
 .replay-intro-btn:hover {
-  border-color: rgba(255, 210, 140, 0.75);
-  color: #ffffff;
+  background: #ffffff;
+  border-color: var(--gold-leaf);
   transform: translateY(-1px);
 }
 
 .scroll-cue {
   position: fixed;
-  right: 1.5rem;
-  bottom: calc(4.2vh + 1rem);
+  right: 2rem;
+  bottom: 1.85rem;
   z-index: 20;
-  height: 3.25rem;
-  width: 1px;
-  background: rgba(255, 255, 255, 0.18);
-  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.45rem;
   pointer-events: none;
   transition: opacity 0.4s ease;
 }
 
+.scroll-label {
+  writing-mode: vertical-rl;
+  font-size: 0.58rem;
+  letter-spacing: 0.28em;
+  color: var(--ink-muted);
+}
+
 .scroll-line {
   display: block;
-  width: 100%;
-  height: 1.1rem;
-  background: linear-gradient(to bottom, transparent, var(--accent-amber));
-  animation: cueDrop 2.4s var(--ease-cinema) infinite;
+  width: 1px;
+  height: 2.6rem;
+  background: linear-gradient(to bottom, var(--gold-leaf), transparent);
+  animation: cueDrop 2.4s var(--ease-atelier) infinite;
 }
 
 @keyframes cueDrop {
   0% {
-    transform: translateY(-1.2rem);
+    transform: scaleY(0);
+    transform-origin: top;
     opacity: 0;
   }
-  30% {
-    opacity: 0.9;
+  40% {
+    transform: scaleY(1);
+    transform-origin: top;
+    opacity: 1;
   }
   100% {
-    transform: translateY(3.4rem);
+    transform: scaleY(0);
+    transform-origin: bottom;
     opacity: 0;
   }
 }

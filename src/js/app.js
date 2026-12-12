@@ -1,7 +1,7 @@
 import { createScene01Renderer } from './scene-01-dallas.js';
 
 const sceneTrack = document.getElementById('scene-01');
-const canvas = document.getElementById('scene-01-webgl');
+const canvas = document.getElementById('scene-01-atelier');
 const scrollCue = document.querySelector('.scroll-cue');
 const replayBtn = document.getElementById('replay-intro-btn');
 
@@ -36,11 +36,10 @@ function handleScroll() {
 
 const renderer = canvas ? createScene01Renderer(canvas) : null;
 
-if (replayBtn && renderer) {
+if (replayBtn) {
   replayBtn.addEventListener('click', () => {
     window.scrollTo({ top: 0, behavior: 'smooth' });
     introStartMs = performance.now();
-    renderer.resetIntro();
   });
 }
 
@@ -49,30 +48,32 @@ function tick(now) {
   if (introStartMs === null) {
     introStartMs = currentMs;
   }
-  const introTimeSec = (currentMs - introStartMs) / 1000;
+  const introSec = (currentMs - introStartMs) / 1000;
 
-  scrollProgress += (targetProgress - scrollProgress) * 0.075;
+  scrollProgress += (targetProgress - scrollProgress) * 0.08;
   if (Math.abs(targetProgress - scrollProgress) < 0.0003) {
     scrollProgress = targetProgress;
   }
 
-  let frameTelemetry = { cityRiseT: 0, impactScreenFlash: 0 };
   if (renderer) {
-    frameTelemetry = renderer.render(currentMs, scrollProgress, introTimeSec) || frameTelemetry;
+    renderer.render(currentMs, scrollProgress, introSec);
   }
 
-  // Title "MIDNIGHT · DALLAS / 2026" blooms in right as the splash crowns & city rises, then dissolves gently as you scroll
-  const titleIn = smoothstep(1.85, 2.75, introTimeSec);
-  const titleOutOnScroll = 1.0 - smoothstep(0.05, 0.28, scrollProgress);
-  const titleAlpha = titleIn * titleOutOnScroll;
-  const titleScale = 1.05 - titleIn * 0.05 + scrollProgress * 0.14;
+  // Editorial typography blooms in once the hand-inked skyline & gold-leaf fireworks finish drawing
+  const titleIn = smoothstep(2.35, 3.35, introSec);
+  const titleOut = 1.0 - smoothstep(0.32, 0.72, scrollProgress);
+  const titleAlpha = titleIn * titleOut;
+  const titleY = lerp(18, 0, titleIn) - scrollProgress * 28;
 
   document.documentElement.style.setProperty('--scroll-p', scrollProgress.toFixed(4));
   document.documentElement.style.setProperty('--title-alpha', titleAlpha.toFixed(4));
-  document.documentElement.style.setProperty('--title-scale', titleScale.toFixed(4));
-  document.documentElement.style.setProperty('--impact-flash', frameTelemetry.impactScreenFlash.toFixed(4));
+  document.documentElement.style.setProperty('--title-y', `${titleY.toFixed(2)}px`);
 
   rafId = window.requestAnimationFrame(tick);
+}
+
+function lerp(a, b, t) {
+  return a + (b - a) * t;
 }
 
 window.addEventListener('scroll', handleScroll, { passive: true });
