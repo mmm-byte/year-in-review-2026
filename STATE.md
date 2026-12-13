@@ -1,7 +1,9 @@
 # Project State — 2026 Interactive Editorial Film
 
-- **Status:** Complete & Ready for Competition Submission
-- **Architecture:** Vanilla ES Modules + HTML5 2D/3D-Projected Canvas + CSS 3D Perspective Stage + Web Audio API
+- **Live URL:** `https://year-in-review-2026-brown.vercel.app/`
+- **Repository:** `https://github.com/mmm-byte/year-in-review-2026`
+- **Status:** Complete & Verified on Vercel
+- **Architecture:** Vanilla ES Modules + HTML5 2D/3D-Projected Canvas + CSS 3D Perspective Stage (`perspective: 1400px`) + Web Audio API
 - **Chapters & Transitions:**
   - `src/js/scene-01-dallas.js` — Chapter I: Midnight Over Downtown Dallas (3D skyline prisms, rotating Reunion Tower geodesic sphere, Margaret Hunt Hill Bridge, fireworks)
   - `src/js/transition-01-02.js` — Foliation I: Sketchbook page turn to University Park
@@ -14,3 +16,5 @@
   - `src/js/depth-3d.js` — 3D perspective projection, extruded architectural prisms & rotating wireframe polyhedra
   - `src/js/ink-primitives.js` — Deterministic fountain-pen line jitter & cross-hatching
   - `src/js/audio-score.js` — Chapter-adaptive Web Audio ambient score (`SOUND ON/OFF` HUD pill)
+- **Next Steps:**
+  - Submit project title, `assets/cover.svg`, project description, and `https://year-in-review-2026-brown.vercel.app/` to the Handshake AI Skills Studio Challenge before **December 18, 2026 at 11:59 PM PT**.
