@@ -1,101 +1,107 @@
-export class AudioScoreEngine {
-  constructor() {
-    this.ctx = null;
-    this.masterGain = null;
-    this.enabled = false;
-    this.activeSceneIndex = 0;
-    this.pulseTimer = null;
-  }
+// Procedural Web Audio API Ambient Score Engine for 2026 Interactive Editorial Film
+// Strictly unlocked on explicit user gesture ("SOUND OFF" -> "SOUND ON")
 
-  unlock(withSound) {
-    if (!withSound) {
-      this.enabled = false;
-      this.stopPulse();
-      return;
-    }
-    if (!this.ctx) {
+export function createAudioScore() {
+  let ctx = null;
+  let masterGain = null;
+  let enabled = false;
+  let activeScene = '01';
+  let stepTimer = null;
+  let stepIndex = 0;
+
+  const sceneHarmonies = {
+    '01': { notes: [261.63, 329.63, 392.0, 493.88, 587.33], tempoMs: 1650, wave: 'sine' },
+    T1: { notes: [220.0, 261.63, 329.63, 392.0], tempoMs: 1850, wave: 'triangle' },
+    '02': { notes: [196.0, 246.94, 293.66, 369.99, 440.0], tempoMs: 1500, wave: 'triangle' },
+    T2: { notes: [174.61, 220.0, 261.63, 329.63], tempoMs: 2100, wave: 'sine' },
+    '03': { notes: [196.0, 246.94, 329.63, 392.0, 493.88], tempoMs: 1750, wave: 'sine' },
+    T3: { notes: [220.0, 277.18, 329.63, 415.3], tempoMs: 1600, wave: 'triangle' },
+    '04': { notes: [261.63, 329.63, 392.0, 493.88, 659.25], tempoMs: 1450, wave: 'sine' }
+  };
+
+  function ensureContext() {
+    if (!ctx) {
       const AudioCtx = window.AudioContext || window.webkitAudioContext;
-      this.ctx = new AudioCtx();
-      this.masterGain = this.ctx.createGain();
-      this.masterGain.gain.value = 0.14;
-      this.masterGain.connect(this.ctx.destination);
+      if (!AudioCtx) return false;
+      ctx = new AudioCtx();
+      masterGain = ctx.createGain();
+      masterGain.gain.value = 0.08;
+      masterGain.connect(ctx.destination);
     }
-    if (this.ctx.state === 'suspended') {
-      this.ctx.resume();
-    }
-    this.enabled = true;
-    this.startSceneBed(this.activeSceneIndex);
+    return true;
   }
 
-  toggle() {
-    if (!this.enabled) {
-      this.unlock(true);
+  function playNote(freq, wave = 'sine', duration = 2.4) {
+    if (!enabled || !ctx || !masterGain) return;
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+
+    osc.type = wave;
+    osc.frequency.setValueAtTime(freq, now);
+
+    gain.gain.setValueAtTime(0.0001, now);
+    gain.gain.linearRampToValueAtTime(0.18, now + 0.35);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
+
+    osc.connect(gain);
+    gain.connect(masterGain);
+
+    osc.start(now);
+    osc.stop(now + duration + 0.05);
+  }
+
+  function restartLoop() {
+    if (stepTimer) {
+      clearInterval(stepTimer);
+      stepTimer = null;
+    }
+    if (!enabled) return;
+
+    const palette = sceneHarmonies[activeScene] || sceneHarmonies['01'];
+    const tickNote = () => {
+      if (!enabled) return;
+      const freq = palette.notes[stepIndex % palette.notes.length];
+      playNote(freq, palette.wave, (palette.tempoMs / 1000) * 1.65);
+      stepIndex += 1;
+    };
+
+    tickNote();
+    stepTimer = setInterval(tickNote, palette.tempoMs);
+  }
+
+  async function toggle() {
+    if (!ensureContext()) return false;
+    if (ctx.state === 'suspended') {
+      await ctx.resume();
+    }
+
+    enabled = !enabled;
+    if (enabled) {
+      masterGain.gain.setTargetAtTime(0.08, ctx.currentTime, 0.12);
+      restartLoop();
     } else {
-      this.enabled = false;
-      this.stopPulse();
-      if (this.masterGain && this.ctx) {
-        this.masterGain.gain.setTargetAtTime(0.0001, this.ctx.currentTime, 0.08);
+      masterGain.gain.setTargetAtTime(0.0001, ctx.currentTime, 0.08);
+      if (stepTimer) {
+        clearInterval(stepTimer);
+        stepTimer = null;
       }
     }
-    return this.enabled;
+    return enabled;
   }
 
-  startSceneBed(index) {
-    this.activeSceneIndex = index;
-    this.stopPulse();
-    if (!this.enabled || !this.ctx || !this.masterGain) return;
-
-    this.masterGain.gain.setTargetAtTime(0.14, this.ctx.currentTime, 0.12);
-    const scales = [
-      [155.56, 196.0, 233.08, 311.13], // Eb Maj (NYE)
-      [146.83, 174.61, 220.0, 293.66], // D Min (SMU)
-      [196.0, 233.08, 293.66, 392.0],  // G Min (Finals)
-      [130.81, 164.81, 196.0, 261.63], // C Maj (Graduation)
-      [110.0, 130.81, 164.81, 220.0],  // A Min (Stillness)
-      [196.0, 246.94, 293.66, 392.0],  // G Maj (Climb)
-      [146.83, 220.0, 293.66, 369.99]  // D Maj (Shared World)
-    ];
-    const notes = scales[index] || scales[0];
-    let step = 0;
-
-    this.pulseTimer = window.setInterval(() => {
-      if (!this.enabled || !this.ctx || !this.masterGain) return;
-      const now = this.ctx.currentTime;
-      const osc = this.ctx.createOscillator();
-      const env = this.ctx.createGain();
-      osc.type = index === 4 ? 'sine' : 'triangle';
-      osc.frequency.setValueAtTime(notes[step % notes.length], now);
-      env.gain.setValueAtTime(0.001, now);
-      env.gain.linearRampToValueAtTime(0.22, now + 0.06);
-      env.gain.exponentialRampToValueAtTime(0.0008, now + 1.2);
-      osc.connect(env);
-      env.connect(this.masterGain);
-      osc.start(now);
-      osc.stop(now + 1.25);
-      step += 1;
-    }, index === 4 ? 1400 : 680);
-  }
-
-  playSparkCue() {
-    if (!this.enabled || !this.ctx || !this.masterGain) return;
-    const now = this.ctx.currentTime;
-    const osc = this.ctx.createOscillator();
-    const env = this.ctx.createGain();
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(520, now);
-    osc.frequency.exponentialRampToValueAtTime(980, now + 0.22);
-    env.gain.setValueAtTime(0.18, now);
-    env.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
-    osc.connect(env);
-    env.connect(this.masterGain);
-    osc.start(now);
-    osc.stop(now + 0.26);
-  }
-
-  stopPulse() {
-    if (this.pulseTimer) {
-      clearInterval(this.pulseTimer);
-      this.pulseTimer = null;
+  function setScene(sceneKey) {
+    if (activeScene === sceneKey) return;
+    activeScene = sceneKey;
+    stepIndex = 0;
+    if (enabled) {
+      restartLoop();
     }
   }
+
+  return {
+    toggle,
+    setScene,
+    isEnabled: () => enabled
+  };
 }
